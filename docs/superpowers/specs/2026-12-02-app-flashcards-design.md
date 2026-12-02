@@ -30,7 +30,7 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 
 **Antiobjetivos (o app falha mesmo "funcionando" se...)**
 - perder qualquer revisão ou edição, por exemplo numa edição offline em dois aparelhos;
-- vencer cards em datas diferentes das que venceriam no Anki logo depois da migração;
+- vencer cards em datas diferentes das que venceriam no Anki logo depois da migração (os próximos intervalos, sim, passam a vir do FSRS);
 - apagar algo com um toque só (todo botão de apagar pede um segundo toque de confirmação, regra geral dele);
 - ter visual genérico de template.
 
@@ -38,7 +38,7 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 
 - **Gratuito:** Supabase Free (banco de 500 MB, 1 GB de arquivos, pausa após 7 dias sem uso) e hospedagem estática grátis.
 - **Coleção atual medida em 02/12/2026** (perfil "IAMSPE"): 1.919 notas, 2.352 cards, 11.993 revisões (de jun/2024 a nov/2026), 810 imagens com 109 MB no total. Cabe com folga no plano gratuito.
-- **Agendamento atual:** SM-2 clássico, sem FSRS.
+- **Agendamento no Anki dele:** SM-2 clássico, sem FSRS, com o intervalo depois de um erro em 0% (todo card errado volta a 1 dia).
 - **Tipos de nota em uso:** Básico, Básico (digite a resposta), Básico invertido, Omissão de Palavras, Oclusão de Imagem, as variantes "+" e dois tipos próprios ("IAMSPE · Pergunta e Resposta" e "IAMSPE · Omissão (Cloze)", com HTML estilizado).
 - **Organização atual:** baralhos por área dentro de "🏆 Cards do Sucesso" (1 Clínica Médica, 2 Cirurgia, 3 GO, 4 Pediatria, 5 Preventiva, 8 Arquivo, 9 Revisar) e "🎯 Sprint IAMSPE + SUS-SP". Tags hierárquicas com a árvore da Medway (`GO::Obstetrícia::Pré-natal`), mais `IAMSPE::alta|media`, `SUSSP::alta`, `Fonte::…`, `Tipo::…`, `Status::revisar` e `Claude`. Usa as bandeiras 1 a 7.
 - **Add-on próprio "Painel IAMSPE":** contagem regressiva para a prova, meta diária, sequência de dias e frase motivacional na tela inicial. Ele usa isso.
@@ -86,7 +86,9 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 - Apagar pede confirmação.
 
 ### 6.5 Estudo
-- Agendamento SM-2 com as mesmas opções de cada baralho do Anki, para manter a continuidade dos intervalos. FSRS pode vir depois, como opção (Claude).
+- **Agendamento FSRS (Felipe, 02/12, após pesquisa):** FSRS-6, com parâmetros ajustados ao histórico de revisões dele (calculados pelo próprio Anki na migração) e estado de memória de cada card (estabilidade e dificuldade). A retenção desejada padrão é 90%, ajustável. Os erros são tratados pelo modelo: a nova estabilidade depende da dificuldade, da estabilidade anterior e do tempo decorrido, em vez de voltar sempre a 1 dia. Passos de aprendizado de 1 e 10 min; reaprendizado de 10 min.
+- **Botões (Felipe):** padrão de 2 botões ("Errei" / "Acertei"), com opção nos ajustes para 4 (De novo / Difícil / Bom / Fácil). Errou é sempre "Errei"/"De novo"; "Difícil" é acerto com esforço.
+- **Datas na migração (Claude):** os vencimentos atuais são mantidos. O FSRS assume cada card a partir da próxima revisão dele, como o Anki faz ao ligar o FSRS sem reagendar. Isso evita uma avalanche ou um esvaziamento de cards num único dia.
 - **Rascunho com a caneta (Felipe):** escreve-se por cima do card antes de ver a resposta. O rascunho continua visível depois de mostrar a resposta e se apaga ao passar de card. Nada é salvo (Claude). Ativa sozinho quando a ponta da caneta toca na tela, e o dedo continua rolando a tela (Claude).
 - Baralhos filtrados.
 
