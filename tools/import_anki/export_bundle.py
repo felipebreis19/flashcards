@@ -1,0 +1,146 @@
+"""Exporta uma coleção do Anki para o pacote de migração do app (bundle.zip).
+
+Uso: python export_bundle.py <collection.anki2> <collection.media/> <saida.zip>
+"""
+import json
+import math
+import os
+import sys
+import time
+import zipfile
+
+from anki.collection import Collection
+
+STATE = {0: "new", 1: "learning", 2: "review", 3: "relearning"}
+REVLOG_KIND = {0: "learn", 1: "review", 2: "relearn", 3: "filtered", 4: "manual", 5: "manual"}
+IO_FIELDS = ["Oclusão", "Imagem", "Cabeçalho", "Verso Extra", "Comentário"]
+IO_FIELDS_EN = ["Occlusion", "Image", "Header", "Back Extra", "Comments"]
+COMMENT_NAMES = {"comentario", "comentário", "comments"}
+
+
+def study_day(epoch_ms: int, offset_min: int, rollover: int) -> int:
+    """Mesma definição de src/core/days.ts (offset_min = getTimezoneOffset, UTC-3 → 180)."""
+    local = epoch_ms - offset_min * 60_000
+    return math.floor((local - rollover * 3_600_000) / 86_400_000)
+
+
+def classify(nt: dict) -> tuple[str, list[int], int | None]:
+    """Retorna (kind, ordem dos campos, índice do campo extra na nova ordem)."""
+    names = [f["name"] for f in nt["flds"]]
+    lower = nt["name"].lower()
+    if "oclus" in lower or "occlusion" in lower:
+        ref = IO_FIELDS if names[0] == "Oclusão" else IO_FIELDS_EN
+        order = [names.index(n) if n in names else -1 for n in ref]
+        return "image-occlusion", order, 3
+    order = list(range(len(names)))
+    if nt["type"] == 1:  # cloze
+        extra = next((i for i, n in enumerate(names) if n.lower() in ("verso extra", "back extra")), None)
+        return "cloze", order, extra
+    return "basic", order, None
+
+
+def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | None = None) -> dict:
+    now_ms = now_ms or int(time.time() * 1000)
+    col = Collection(col_path)
+    try:
+        offset_min = int(col.get_config("localOffset", 180) or 180)
+        rollover = int(col.get_config("rollover", 4) or 4)
+        my_today = study_day(now_ms, offset_min, rollover)
+        anki_today = col.sched.today
+        day_shift = my_today - anki_today
+
+        notetypes, nt_info = [], {}
+        for nt in col.models.all():
+            kind, order, extra = classify(nt)
+            names = [f["name"] for f in nt["flds"]]
+            new_names = [names[i] if i >= 0 else "" for i in order]
+            comment_idx = next((i for i, n in enumerate(names) if n.lower() in COMMENT_NAMES), None)
+            nt_info[nt["id"]] = (order, comment_idx)
+            entry = {"id": str(nt["id"]), "name": nt["name"], "kind": kind, "fieldNames": new_names,
+                     "templates": [{"name": t["name"], "front": t["qfmt"], "back": t["afmt"]} for t in nt["tmpls"]], "css": nt["css"]}
+            if extra is not None:
+                entry["extraFieldIndex"] = extra
+            notetypes.append(entry)
+
+        notes = []
+        for nid, mid, flds, tags, mod in col.db.all("select id, mid, flds, tags, mod from notes"):
+            raw = flds.split("\x1f")
+            order, comment_idx = nt_info[mid]
+            tag_list = tags.split()
+            notes.append({"id": str(nid), "notetypeId": str(mid), "fields": [raw[i] if 0 <= i < len(raw) else "" for i in order],
+                          "tags": tag_list, "claudeSeal": any(t.lower() == "claude" for t in tag_list),
+                          "comment": raw[comment_idx].strip() if comment_idx is not None and comment_idx < len(raw) else "",
+                          "mtime": mod * 1000})
+
+        dyn_ids = {d["id"] for d in col.decks.all() if d.get("dyn")}
+        deck_conf_ids = {}
+        decks = []
+        for d in col.decks.all():
+            if d.get("dyn"):
+                continue
+            deck_conf_ids[d["id"]] = d.get("conf", 1)
+            decks.append({"id": str(d["id"]), "name": d["name"], "configId": str(d.get("conf", 1))})
+
+        cards = []
+        for (cid, nid, did, ord_, mod, typ, queue, due, ivl, factor, reps, lapses, left, odue, odid, flags) in col.db.all(
+                "select id, nid, did, ord, mod, type, queue, due, ivl, factor, reps, lapses, left, odue, odid, flags from cards"):
+            home = odid if odid else did
+            eff_due = odue if odid and odue else due
+            state = STATE.get(typ, "new")
+            conf = col.decks.config_dict_for_deck_id(home)
+            steps = conf["lapse"]["delays"] if state == "relearning" else conf["new"]["delays"]
+            remaining = left % 1000 if left else 0
+            card = {"id": str(cid), "noteId": str(nid), "ord": ord_, "deckId": str(home), "state": state,
+                    "suspended": queue == -1, "buried": queue in (-2, -3),
+                    "dueDay": None, "dueAt": None, "newPosition": None,
+                    "ivl": ivl, "ease": factor or int(conf["new"]["initialFactor"]), "reps": reps, "lapses": lapses,
+                    "stepIndex": max(0, len(steps) - remaining) if state in ("learning", "relearning") else 0,
+                    "flag": flags & 7, "mtime": mod * 1000}
+            if state == "new":
+                card["newPosition"] = eff_due
+            elif state == "review":
+                card["dueDay"] = eff_due + day_shift
+            else:
+                if eff_due > 1_000_000_000:  # learning intradiário: epoch em segundos
+                    card["dueAt"] = eff_due * 1000
+                else:  # learning entre dias: número do dia do Anki
+                    day = eff_due + day_shift
+                    card["dueAt"] = (day * 86_400_000) + rollover * 3_600_000 + offset_min * 60_000
+            cards.append(card)
+
+        configs = []
+        for c in col.decks.all_config():
+            configs.append({"id": str(c["id"]), "learnSteps": list(c["new"]["delays"]), "relearnSteps": list(c["lapse"]["delays"]),
+                            "newPerDay": c["new"]["perDay"], "reviewsPerDay": c["rev"]["perDay"],
+                            "graduatingIvl": c["new"]["ints"][0], "easyIvl": c["new"]["ints"][1],
+                            "startingEase": c["new"]["initialFactor"] / 1000, "easyBonus": c["rev"]["ease4"],
+                            "hardFactor": c["rev"].get("hardFactor", 1.2), "ivlFactor": c["rev"]["ivlFct"], "maxIvl": c["rev"]["maxIvl"],
+                            "lapseMult": c["lapse"]["mult"], "minLapseIvl": c["lapse"]["minInt"], "leechThreshold": c["lapse"]["leechFails"]})
+
+        revlog = [{"id": rid, "cardId": str(cid), "ease": ease, "ivl": ivl, "lastIvl": last, "ease_factor": factor,
+                   "timeMs": t, "kind": REVLOG_KIND.get(typ, "manual")}
+                  for rid, cid, ease, ivl, last, factor, t, typ in
+                  col.db.all("select id, cid, ease, ivl, lastIvl, factor, time, type from revlog") if ease in (1, 2, 3, 4)]
+
+        used_deck_ids = {c["deckId"] for c in cards}
+        decks = [d for d in decks if not (d["id"] == "1" and d["id"] not in used_deck_ids)]
+        assert not (used_deck_ids & {str(i) for i in dyn_ids})
+
+        bundle = {"version": 1, "exportedAt": now_ms, "rolloverHour": rollover, "notetypes": notetypes, "notes": notes,
+                  "cards": cards, "decks": decks, "deckConfigs": configs, "revlog": revlog}
+    finally:
+        col.close()
+
+    media_files = sorted(f for f in os.listdir(media_dir) if os.path.isfile(os.path.join(media_dir, f))) if os.path.isdir(media_dir) else []
+    with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("collection.json", json.dumps(bundle, ensure_ascii=False))
+        for f in media_files:
+            z.write(os.path.join(media_dir, f), "media/" + f)
+    return {"cards": len(cards), "notes": len(notes), "revlog": len(revlog), "media": len(media_files)}
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        print(__doc__)
+        sys.exit(2)
+    print(export_bundle(sys.argv[1], sys.argv[2], sys.argv[3]))
