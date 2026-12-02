@@ -26,6 +26,7 @@
 .comment { font-size: 15px; color: var(--ink); background: var(--bg); border-radius: 4px; padding: 10px 12px; }
 .show-answer { background: var(--btn); color: var(--btn-ink); border: none; padding: 15px; border-radius: 4px; font-size: 16px; }
 .grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grades.two { grid-template-columns: 1fr 1fr; }
 .grades button { border: none; border-radius: 4px; padding: 13px 0; font-size: 14px; }
 .g1 { background: var(--chip); color: var(--chip-ink); } .g2 { background: #EDE3CC; color: #6B4E12; }
 .g3 { background: #DCE8D9; color: #2C5A35; } .g4 { background: #D8E3EF; color: #21507F; }

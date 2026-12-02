@@ -72,11 +72,12 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal() }
+      else if (revealed && settings.gradeButtons === 2 && ['1', '2', '3', '4'].includes(e.key)) answer(e.key === '1' ? 1 : 3)
       else if (revealed && ['1', '2', '3', '4'].includes(e.key)) answer(Number(e.key) as Ease)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, reveal, answer])
+  }, [revealed, reveal, answer, settings.gradeButtons])
 
   const s = session.current
   if (loading) return <div className="study" />
@@ -119,12 +120,19 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       {!revealed
         ? <button className="show-answer" onClick={reveal}>Mostrar resposta</button>
         : (
+          settings.gradeButtons === 2 ? (
+            <div className="grades two">
+              <button className="g1" onClick={() => answer(1)}>Errei</button>
+              <button className="g3" onClick={() => answer(3)}>Acertei</button>
+            </div>
+          ) : (
           <div className="grades">
             <button className="g1" onClick={() => answer(1)}>De novo</button>
             <button className="g2" onClick={() => answer(2)}>Difícil</button>
             <button className="g3" onClick={() => answer(3)}>Bom</button>
             <button className="g4" onClick={() => answer(4)}>Fácil</button>
           </div>
+          )
         )}
     </div>
   )

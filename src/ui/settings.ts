@@ -1,9 +1,10 @@
 export type ColorMode = 'system' | 'light' | 'dark'
 export type CounterMode = 'numbers' | 'remaining'
-export interface UiSettings { colorMode: ColorMode; counterMode: CounterMode; showProgressBar: boolean }
+export type GradeButtons = 2 | 4
+export interface UiSettings { colorMode: ColorMode; counterMode: CounterMode; showProgressBar: boolean; gradeButtons: GradeButtons }
 
 const KEY = 'fc.settings'
-const DEFAULTS: UiSettings = { colorMode: 'system', counterMode: 'numbers', showProgressBar: true }
+const DEFAULTS: UiSettings = { colorMode: 'system', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2 }
 
 export function loadSettings(): UiSettings {
   try {
@@ -14,6 +15,7 @@ export function loadSettings(): UiSettings {
       colorMode: ['system', 'light', 'dark'].includes(s.colorMode as string) ? (s.colorMode as ColorMode) : DEFAULTS.colorMode,
       counterMode: s.counterMode === 'remaining' ? 'remaining' : 'numbers',
       showProgressBar: typeof s.showProgressBar === 'boolean' ? s.showProgressBar : true,
+      gradeButtons: s.gradeButtons === 4 ? 4 : 2,
     }
   } catch {
     return { ...DEFAULTS }

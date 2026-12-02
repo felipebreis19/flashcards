@@ -1,5 +1,5 @@
 import { db, resetDb } from './db'
-import { startSession } from './study'
+import { setDesiredRetention, startSession } from './study'
 import { card, cfg, decks, note } from '../test/fixtures'
 import { studyDay } from '../core/days'
 
@@ -35,4 +35,11 @@ test('toque duplo em Bom registra uma resposta só', async () => {
   await Promise.all([s.answer(3), s.answer(3)])
   expect(await db.revlog.count()).toBe(1)
   expect((await db.cards.get('r'))?.reps).toBe(1)
+})
+
+test('mudar a retenção vale para os configs e não mexe nos vencimentos', async () => {
+  const before = (await db.cards.get('r'))!.dueDay
+  await setDesiredRetention(0.95)
+  expect((await db.deckConfigs.toArray()).every((c) => c.desiredRetention === 0.95)).toBe(true)
+  expect((await db.cards.get('r'))!.dueDay).toBe(before)
 })

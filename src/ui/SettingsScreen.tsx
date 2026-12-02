@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { db } from '../data/db'
+import { setDesiredRetention } from '../data/study'
 import { applyColorMode, loadSettings, saveSettings, type UiSettings } from './settings'
 import { ImportScreen } from './ImportScreen'
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const [s, setS] = useState<UiSettings>(loadSettings)
+  const [retention, setRetention] = useState<number | null>(null)
+  useEffect(() => { db.deckConfigs.toArray().then((c) => setRetention(c[0]?.desiredRetention ?? 0.9)) }, [])
+  const pickRetention = async (r: number) => { setRetention(r); await setDesiredRetention(r) }
   const update = (patch: Partial<UiSettings>) => {
     const next = { ...s, ...patch }
     setS(next); saveSettings(next); applyColorMode(next.colorMode)
@@ -22,6 +27,13 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       {seg('counterMode', [['numbers', 'Números'], ['remaining', 'Faltam']])}
       <h2>Barra de progresso</h2>
       {seg('showProgressBar', [[true, 'Visível'], [false, 'Oculta']])}
+      <h2>Botões de resposta</h2>
+      {seg('gradeButtons', [[2, 'Errei / Acertei'], [4, 'Quatro botões']])}
+      <h2>Retenção desejada</h2>
+      <div className="seg">
+        {[0.85, 0.9, 0.95].map((r) => <button key={r} aria-pressed={retention === r} onClick={() => pickRetention(r)}>{Math.round(r * 100)}%</button>)}
+      </div>
+      <p className="mute">Quanto maior, mais revisões por dia. 90% é o equilíbrio recomendado.</p>
       <ImportScreen onDone={() => {}} />
     </div>
   )

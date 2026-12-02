@@ -71,3 +71,11 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
   recompute()
   return session
 }
+
+/** Define a retenção desejada em todas as opções de baralho. Só afeta os próximos agendamentos. */
+export async function setDesiredRetention(r: number): Promise<void> {
+  await db.transaction('rw', db.deckConfigs, async () => {
+    const all = await db.deckConfigs.toArray()
+    await db.deckConfigs.bulkPut(all.map((c) => ({ ...c, desiredRetention: r })))
+  })
+}
