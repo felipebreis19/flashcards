@@ -49,3 +49,17 @@ test('limite de 20 novos por dia vale por baralho, também estudando por tag', (
   const done = new Map([['go', { newDone: 15, revDone: 0 }]])
   expect(run(cards, notes, { kind: 'tag', tag: 'GO' }, done).counts.new).toBe(5)
 })
+
+test('baralho pai limita o total de novos como no Anki (20, não 20 por sub-baralho)', () => {
+  const cards = [...Array.from({ length: 15 }, (_, i) => card('g' + i, { deckId: 'go', newPosition: i })),
+    ...Array.from({ length: 15 }, (_, i) => card('c' + i, { deckId: 'cm', newPosition: 100 + i }))]
+  const q = run(cards, cards.map((c) => note(c.noteId, ['X'])), { kind: 'deck', deckName: 'Cards do Sucesso' })
+  expect(q.counts.new).toBe(20)
+})
+
+test('estudo por tag também respeita o limite total de 20 novos', () => {
+  const cards = [...Array.from({ length: 15 }, (_, i) => card('g' + i, { deckId: 'go', newPosition: i })),
+    ...Array.from({ length: 15 }, (_, i) => card('c' + i, { deckId: 'cm', newPosition: 100 + i }))]
+  const q = run(cards, cards.map((c) => note(c.noteId, ['X'])), { kind: 'tag', tag: 'X' })
+  expect(q.counts.new).toBe(20)
+})

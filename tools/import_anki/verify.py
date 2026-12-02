@@ -33,11 +33,15 @@ def verify(col_path: str, zip_path: str) -> list[str]:
         if on_disk != media_in_zip:
             problems.append(f"imagens: pasta {on_disk} x pacote {media_in_zip}")
 
+        learn_anki = len(col.find_cards("is:learn -is:suspended"))
+        learn_ours = sum(1 for c in data["cards"] if c["state"] in ("learning", "relearning") and not c["suspended"])
+        if learn_anki != learn_ours:
+            problems.append(f"cards aprendendo: Anki {learn_anki} x pacote {learn_ours}")
         offset = int(col.get_config("localOffset", 180) or 180)
         rollover = int(col.get_config("rollover", 4) or 4)
         my_today = study_day(data["exportedAt"], offset, rollover)
         for n in range(0, 31):
-            anki = len(col.find_cards(f"prop:due={n} -is:suspended -is:buried is:review -is:learn"))
+            anki = len(col.find_cards(f"prop:due={n} -is:suspended is:review -is:learn"))
             ours = sum(1 for c in data["cards"] if c["state"] == "review" and not c["suspended"] and not c["buried"]
                        and c["dueDay"] == my_today + n)
             if anki != ours:

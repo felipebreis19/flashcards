@@ -34,19 +34,22 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
     done.set(deckId, d)
   }
   let lastLogId = 0
+  let busy = false
 
   const session: Session = {
     scope, current: null, counts: { new: 0, learning: 0, review: 0 }, doneInSession: 0,
     async answer(ease) {
       const cur = session.current
-      if (!cur) return
+      if (!cur || busy) return
+      busy = true
+      try {
       const now = Math.max(clock(), lastLogId + 1)
       lastLogId = now
       const cfg = configs.get(deckById.get(cur.deckId)?.configId ?? '') ?? fallbackCfg
       const { card, log } = answerCard(cur, ease, cfg, now)
       await db.transaction('rw', db.cards, db.revlog, async () => {
         await db.cards.put(card)
-        await db.revlog.put(log)
+        await db.revlog.add(log)
       })
       const idx = cards.findIndex((c) => c.id === card.id)
       cards[idx] = card
@@ -56,6 +59,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       done.set(card.deckId, d)
       session.doneInSession++
       recompute()
+      } finally { busy = false }
     },
   }
   const recompute = () => {

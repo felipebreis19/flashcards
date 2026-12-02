@@ -29,3 +29,10 @@ test('sessão conta os feitos e avança', async () => {
   expect(s.doneInSession).toBe(1)
   expect(s.current).toBeNull()
 })
+
+test('toque duplo em Bom registra uma resposta só', async () => {
+  const s = await startSession({ kind: 'deck', deckName: 'Cards do Sucesso' }, () => now)
+  await Promise.all([s.answer(3), s.answer(3)])
+  expect(await db.revlog.count()).toBe(1)
+  expect((await db.cards.get('r'))?.reps).toBe(1)
+})

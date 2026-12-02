@@ -47,8 +47,17 @@ export function buildQueue(
   const byNewPos = (a: Card, b: Card) => (a.newPosition ?? 0) - (b.newPosition ?? 0) || a.id.localeCompare(b.id)
   for (const list of newByDeck.values()) list.sort(byNewPos)
   for (const list of reviewByDeck.values()) list.sort((a, b) => (a.dueDay ?? 0) - (b.dueDay ?? 0) || a.id.localeCompare(b.id))
-  const reviews = limit(reviewByDeck, 'rev').sort((a, b) => (a.dueDay ?? 0) - (b.dueDay ?? 0) || a.id.localeCompare(b.id))
-  const news = limit(newByDeck, 'new').sort(byNewPos)
+  // Limite total do escopo, como o baralho selecionado no Anki v3: o baralho do escopo (ou, numa tag, a opção dos cards envolvidos).
+  const scopeDeck = scope.kind === 'deck' ? decks.find((d) => d.name.toLowerCase() === scope.deckName.toLowerCase()) : undefined
+  const involved = new Set([...newByDeck.keys(), ...reviewByDeck.keys()])
+  const firstInvolved = [...involved].map((id) => deckById.get(id)).find(Boolean)
+  const scopeCfg = configs.get((scopeDeck ?? firstInvolved)?.configId ?? '')
+  const doneIn = (k: keyof DoneToday) => [...doneToday.entries()].filter(([id]) => scopeDeck ? under(deckById.get(id)?.name ?? '', scopeDeck.name) : involved.has(id))
+    .reduce((sum, [, d]) => sum + d[k], 0)
+  const capNew = Math.max(0, (scopeCfg?.newPerDay ?? 20) - doneIn('newDone'))
+  const capRev = Math.max(0, (scopeCfg?.reviewsPerDay ?? 200) - doneIn('revDone'))
+  const reviews = limit(reviewByDeck, 'rev').sort((a, b) => (a.dueDay ?? 0) - (b.dueDay ?? 0) || a.id.localeCompare(b.id)).slice(0, capRev)
+  const news = limit(newByDeck, 'new').sort(byNewPos).slice(0, capNew)
   learning.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
   const next = learning.find((c) => (c.dueAt ?? 0) <= now) ?? reviews[0] ?? news[0] ?? learning[0] ?? null
   return { next, counts: { new: news.length, learning: learning.length, review: reviews.length } }

@@ -5,7 +5,9 @@ Uso: python export_bundle.py <collection.anki2> <collection.media/> <saida.zip>
 import json
 import math
 import os
+import shutil
 import sys
+import tempfile
 import time
 import zipfile
 
@@ -41,8 +43,19 @@ def classify(nt: dict) -> tuple[str, list[int], int | None]:
 
 def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | None = None) -> dict:
     now_ms = now_ms or int(time.time() * 1000)
-    col = Collection(col_path)
+    # Trabalha numa cópia: a coleção original nunca é alterada.
+    work = tempfile.mkdtemp(prefix="export_anki_")
+    for suffix in ("", "-wal"):
+        if os.path.exists(col_path + suffix):
+            shutil.copy2(col_path + suffix, os.path.join(work, "collection.anki2" + suffix))
+    col = Collection(os.path.join(work, "collection.anki2"))
     try:
+        # Esvazia os baralhos filtrados: o próprio Anki devolve cada card ao baralho de origem com o vencimento certo.
+        for d in col.decks.all():
+            if d.get("dyn"):
+                col.sched.empty_filtered_deck(d["id"])
+        # Enterrados voltam no dia seguinte no Anki; no app, começam desenterrados.
+        col.db.execute("update cards set queue = type where queue in (-2, -3)")
         offset_min = int(col.get_config("localOffset", 180) or 180)
         rollover = int(col.get_config("rollover", 4) or 4)
         my_today = study_day(now_ms, offset_min, rollover)
@@ -130,6 +143,7 @@ def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | Non
                   "cards": cards, "decks": decks, "deckConfigs": configs, "revlog": revlog}
     finally:
         col.close()
+        shutil.rmtree(work, ignore_errors=True)
 
     media_files = sorted(f for f in os.listdir(media_dir) if os.path.isfile(os.path.join(media_dir, f))) if os.path.isdir(media_dir) else []
     with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
