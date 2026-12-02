@@ -53,3 +53,16 @@ export function Heatmap({ values, labels }: { values: number[]; labels: string[]
     </div>
   )
 }
+
+/** Anel de acerto: arco proporcional ao acerto, com um traço marcando a meta. */
+export function RetentionRing({ value, target, size = 52 }: { value: number | null; target: number; size?: number }) {
+  const c = 2 * Math.PI * 15
+  const label = value === null ? `Acerto sem revisões ainda, meta ${Math.round(target * 100)}%` : `Acerto ${Math.round(value * 100)}%, meta ${Math.round(target * 100)}%`
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" role="img" aria-label={label} className="ring">
+      <circle cx="18" cy="18" r="15" className="ring-track" />
+      {value !== null && value > 0 && <circle cx="18" cy="18" r="15" className="ring-value" strokeDasharray={`${value * c} ${c}`} transform="rotate(-90 18 18)" />}
+      <circle cx="18" cy="18" r="15" className="ring-target" strokeDasharray={`0.8 ${c}`} strokeDashoffset={-(target * c - 0.4)} transform="rotate(-90 18 18)" />
+    </svg>
+  )
+}

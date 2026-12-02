@@ -100,8 +100,9 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 - **Situação dos cards (Felipe):** dominados, aprendendo, esquecidos e novos. Definições (Claude):
   - novo: nunca estudado;
   - esquecido: já tinha sido aprendido e foi esquecido (em reaprendizado, ou em revisão com a última resposta "Errei"); card novo errado na primeira vez conta como aprendendo;
-  - aprendendo: em aprendizado, ou em revisão com intervalo menor que 21 dias;
-  - dominado: em revisão com intervalo de 21 dias ou mais, e acertado na última vez.
+  - aprendendo: em aprendizado, ou em revisão ainda sem memória de 21 dias;
+  - dominado: em revisão, acertado na última vez, com estabilidade do FSRS de 21 dias ou mais. Ou seja, o modelo estima que ele ainda lembra com 90% de chance depois de 3 semanas sem revisar. Não depende da retenção escolhida. Card sem estabilidade calculada usa o intervalo.
+- **Layout (Felipe, versão D):** filtro de áreas; destaque com os dominados sobre o total e a barra da coleção; quatro quadrados que servem de legenda (dominados, aprendendo, esquecidos, novos); anel de acerto com a meta e sequência; dias estudados; revisões por dia; tabela por área; depois, previsão e mais esquecidos.
 - **Outras (Claude):** revisões e minutos de hoje; taxa real de acerto nas revisões dos últimos 30 dias, comparada com a retenção desejada; sequência de dias; revisões por dia (30 dias); previsão de vencimentos (30 dias); mapa de dias estudados (12 semanas); quadro por área (GO, CIR, CM, PED, PREV); os 10 cards mais esquecidos.
 - **Filtro (Claude):** todas as áreas ou uma área só.
 - **Tempo por card (Claude):** o app passa a medir o tempo de cada resposta, com limite de 60 s, como o Anki.

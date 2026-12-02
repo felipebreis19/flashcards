@@ -69,3 +69,9 @@ test('minutos estudados no dia', () => {
 test('card novo errado na primeira vez está aprendendo, não esquecido', () => {
   expect(categorize(card('a', { state: 'learning' }), 1)).toBe('learning')
 })
+
+test('dominado = memória que dura 21 dias ou mais (estabilidade do FSRS), não importa a retenção escolhida', () => {
+  expect(categorize(card('a', { state: 'review', ivl: 15, stability: 25 }), 3)).toBe('mature')
+  expect(categorize(card('a', { state: 'review', ivl: 30, stability: 12 }), 3)).toBe('learning')
+  expect(categorize(card('a', { state: 'review', ivl: 30, stability: null }), 3)).toBe('mature')
+})

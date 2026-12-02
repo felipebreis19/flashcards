@@ -32,3 +32,16 @@ test('sem revisões, avisa em vez de quebrar', async () => {
   render(<StatsScreen onBack={() => {}} />)
   expect(await screen.findByText('Ainda não há revisões nos últimos 30 dias.')).toBeInTheDocument()
 })
+
+test('destaque mostra os dominados sobre o total, e o anel mostra o acerto contra a meta', async () => {
+  render(<StatsScreen onBack={() => {}} />)
+  expect(await screen.findByTestId('hero')).toHaveTextContent('Dominados1de 3 cards · 33%')
+  expect(screen.getByRole('img', { name: 'Acerto sem revisões ainda, meta 90%' })).toBeInTheDocument()
+})
+
+test('quadrados seguem a ordem dominados, aprendendo, esquecidos, novos', async () => {
+  render(<StatsScreen onBack={() => {}} />)
+  await screen.findByTestId('hero')
+  const order = [...document.querySelectorAll('[data-testid^="cat-"]')].map((e) => e.getAttribute('data-testid'))
+  expect(order).toEqual(['cat-mature', 'cat-learning', 'cat-forgotten', 'cat-new'])
+})
