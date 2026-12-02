@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import './home.css'
 import { db } from '../data/db'
 import { buildQueue, type Counts, type Scope } from '../core/queue'
@@ -29,14 +29,19 @@ function Row({ node, kind, counts, onStudy, depth = 0 }: { node: TreeNode; kind:
   )
 }
 
-export function HomeScreen({ onStudy, onSettings, onStats }: { onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void }) {
+export function HomeScreen({ onStudy, onSettings, onStats, version = 0, badge }: {
+  onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void
+  /** muda quando chegam dados de outro aparelho: recarrega a coleção */
+  version?: number
+  badge?: ReactNode
+}) {
   const [tab, setTab] = useState<'deck' | 'tag'>('deck')
   const [data, setData] = useState<Data | null>(null)
 
   useEffect(() => {
     Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray()]).then(([cards, notes, decks, cfgs]) =>
       setData({ cards, notes: new Map(notes.map((n) => [n.id, n])), decks, configs: new Map(cfgs.map((c) => [c.id, c])) }))
-  }, [])
+  }, [version])
 
   const counts = useMemo(() => {
     if (!data) return () => ({ new: 0, learning: 0, review: 0 })
@@ -60,7 +65,7 @@ export function HomeScreen({ onStudy, onSettings, onStats }: { onStudy: (s: Scop
   if (!data) return <div className="home" />
   if (!data.cards.length) {
     return (
-      <div className="home"><div className="empty">
+      <div className="home">{badge}<div className="empty">
         <p>Sua coleção ainda não está neste aparelho.</p>
         <button onClick={onSettings}>Importar coleção</button>
       </div></div>
@@ -75,6 +80,7 @@ export function HomeScreen({ onStudy, onSettings, onStats }: { onStudy: (s: Scop
           <button className="icon-btn" onClick={onSettings} aria-label="Ajustes">⚙</button>
         </span>
       </div>
+      {badge}
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'deck'} onClick={() => setTab('deck')}>Baralhos</button>
         <button role="tab" aria-selected={tab === 'tag'} onClick={() => setTab('tag')}>Tags</button>

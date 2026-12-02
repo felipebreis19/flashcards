@@ -168,3 +168,13 @@ test('o progresso do envio é informado em lotes', async () => {
   await e.sync()
   expect(seen).toEqual(['0/5', '2/5', '4/5', '5/5'])
 })
+
+test('o status informa quantas linhas chegaram de outros aparelhos', async () => {
+  const remote = new MemoryRemote()
+  const A = device(), B = device()
+  await seedCollection(A)
+  expect((await createSyncEngine({ db: A, remote }).sync()).received).toBe(0)
+  const eb = createSyncEngine({ db: B, remote })
+  expect((await eb.sync()).received).toBe(8)
+  expect((await eb.sync()).received).toBe(0)
+})

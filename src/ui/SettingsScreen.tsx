@@ -3,8 +3,10 @@ import { db } from '../data/db'
 import { setDesiredRetention } from '../data/study'
 import { applyColorMode, loadSettings, saveSettings, type UiSettings } from './settings'
 import { ImportScreen } from './ImportScreen'
+import { AccountScreen } from './AccountScreen'
+import type { AccountApi } from '../data/sync/service'
 
-export function SettingsScreen({ onBack }: { onBack: () => void }) {
+export function SettingsScreen({ onBack, account }: { onBack: () => void; account?: AccountApi }) {
   const [s, setS] = useState<UiSettings>(loadSettings)
   const [retention, setRetention] = useState<number | null>(null)
   useEffect(() => { db.deckConfigs.toArray().then((c) => setRetention(c[0]?.desiredRetention ?? 0.9)) }, [])
@@ -21,6 +23,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className="settings">
       <div className="home-head"><h1>Ajustes</h1><button className="icon-btn" onClick={onBack} aria-label="Voltar">‹</button></div>
+      {account && <AccountScreen account={account} />}
       <h2>Modo</h2>
       {seg('colorMode', [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']])}
       <h2>Contador</h2>

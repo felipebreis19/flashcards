@@ -23,3 +23,16 @@
 .import button { margin: 6px 6px 6px 0; background: none; border: 1px solid var(--line); color: var(--ink); padding: 8px 14px; border-radius: 4px; }
 .import button.danger { border-color: var(--acc); color: var(--acc); }
 .file { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 14px; }
+.sync-badge { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); margin: -6px 0 12px; min-height: 22px; }
+.sync-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); flex: none; }
+.sync-synced .dot { background: var(--c-rev); }
+.sync-syncing .dot { background: var(--acc); animation: sync-pulse 1.2s ease-in-out infinite; }
+.sync-offline .dot, .sync-needs-login .dot, .sync-error .dot { background: var(--acc); }
+.sync-badge button { background: none; border: 1px solid var(--acc); color: var(--acc); border-radius: 99px; padding: 2px 10px; font-size: 13px; }
+@keyframes sync-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .sync-syncing .dot { animation: none; } }
+.account p { margin: 6px 0; }
+.login { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.login label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--mute); flex: 1 1 220px; }
+.login input { font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink); }
+.login button { background: var(--btn); color: var(--btn-ink); border: none; padding: 10px 16px; border-radius: 4px; font-size: 15px; }

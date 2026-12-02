@@ -11,6 +11,8 @@ export interface SyncStatus {
   /** envio em andamento (linhas enviadas / total) */
   progress?: { done: number; total: number }
   message?: string
+  /** linhas que chegaram de outros aparelhos na última sincronização (para recarregar as telas) */
+  received?: number
 }
 export interface SyncEngine {
   readonly status: SyncStatus
@@ -37,6 +39,14 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
     listeners.forEach((cb) => cb(status))
   }
   const localTable = (t: SyncTable) => db.table(t)
+  let received = 0
+  const same = (t: SyncTable, a: unknown, b: unknown) => JSON.stringify(toRow(t, a as never)) === JSON.stringify(toRow(t, b as never))
+  /** grava a versão da nuvem e conta se mudou algo de fato (releituras e ecos não contam) */
+  async function accept(t: SyncTable, obj: unknown, local: unknown) {
+    if (local !== undefined && same(t, local, obj)) return
+    await localTable(t).put(obj)
+    received++
+  }
 
   async function saveLoser(t: 'notes' | 'cards', key: string, loser: Row) {
     const h: HistoryEntry = { id: `${t}:${key}:${loser.mtime ?? 0}`, kind: t === 'notes' ? 'note' : 'card', key, data: loser, savedAt: clock() }
@@ -49,10 +59,12 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
     if (t === 'media') {
       for (const r of page) {
         const name = String(r.row.id)
-        if (r.deleted) { await db.media.delete(name); continue }
-        if (await db.media.get(name)) continue
+        const has = await db.media.get(name)
+        if (r.deleted) { if (has) { await db.media.delete(name); received++ } continue }
+        if (has) continue
         const data = await remote.downloadMedia(name)
         await db.media.put({ name, data, type: String(r.row.type ?? 'application/octet-stream') })
+        received++
       }
       return
     }
@@ -63,28 +75,29 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
         const obj = fromRow(t, r.row) as { id: string | number; mtime?: number }
         const key = obj.id
         if (r.deleted) {
+          if (await table.get(key)) received++
           await table.delete(key)
           await db.outbox.where('[table+key]').equals([t, key]).delete()
           continue
         }
         if (!hasMtime(t)) {
-          if (!pending.has(key)) await table.put(obj)
+          if (!pending.has(key)) await accept(t, obj, await table.get(key))
           continue
         }
         const local = (await table.get(key)) as { mtime: number } | undefined
         const rm = obj.mtime ?? 0
-        if (!local) { await table.put(obj); continue }
+        if (!local) { await accept(t, obj, undefined); continue }
         if (pending.has(key)) {
           if (rm > local.mtime) {
             await saveLoser(t, String(key), toRow(t, local as never))
-            await table.put(obj)
+            await accept(t, obj, local)
             await db.outbox.where('[table+key]').equals([t, key]).delete()
           } else if (rm < local.mtime && rm > (pending.get(key)!.base ?? -Infinity)) {
             // a nuvem mudou depois da versão em que esta edição se baseou: conflito de verdade
             await saveLoser(t, String(key), r.row)
           }
         } else if (rm >= local.mtime) {
-          await table.put(obj)
+          await accept(t, obj, local)
         }
       }
     })
@@ -162,15 +175,16 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
     }
     await db.meta.put({ key: USER, value: session.userId })
     emit({ state: 'syncing' })
+    received = 0
     try {
       await pullAll()
       await pushAll()
       const now = clock()
       await db.meta.put({ key: LAST, value: now })
-      emit({ state: 'synced', lastSyncAt: now, pending: await db.outbox.count(), progress: undefined })
+      emit({ state: 'synced', lastSyncAt: now, pending: await db.outbox.count(), progress: undefined, received })
     } catch (e) {
       const state: SyncState = e instanceof RemoteAuthError ? 'needs-login' : isNetworkError(e) ? 'offline' : 'error'
-      emit({ state, pending: await db.outbox.count(), progress: undefined, message: e instanceof Error ? e.message : String(e) })
+      emit({ state, pending: await db.outbox.count(), progress: undefined, received, message: e instanceof Error ? e.message : String(e) })
     }
     return status
   }

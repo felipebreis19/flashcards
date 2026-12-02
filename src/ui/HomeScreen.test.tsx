@@ -34,3 +34,18 @@ test('sem coleção, convida a importar', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Importar coleção' }))
   expect(onSettings).toHaveBeenCalled()
 })
+
+test('recarrega a coleção quando chegam dados de outro aparelho', async () => {
+  await resetDb()
+  const { rerender } = render(<HomeScreen onStudy={() => {}} onSettings={() => {}} version={0} />)
+  expect(await screen.findByRole('button', { name: 'Importar coleção' })).toBeInTheDocument()
+  await db.decks.bulkPut(decks); await db.deckConfigs.put(cfg)
+  await db.notes.put(note('n-a')); await db.cards.put(card('a'))
+  rerender(<HomeScreen onStudy={() => {}} onSettings={() => {}} version={1} />)
+  expect(await screen.findByRole('tab', { name: 'Baralhos' })).toBeInTheDocument()
+})
+
+test('mostra o indicador de sincronização no topo', async () => {
+  render(<HomeScreen onStudy={() => {}} onSettings={() => {}} badge={<span>offline</span>} />)
+  expect(await screen.findByText('offline')).toBeInTheDocument()
+})
