@@ -1,0 +1,22 @@
+name: Despertador do Supabase
+
+# O plano gratuito pausa o projeto depois de uma semana sem uso.
+# Uma consulta simples a cada 3 dias mantém o banco acordado.
+on:
+  schedule:
+    - cron: '17 11 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta simples ao banco
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            "https://npddknorbayagcpwvufo.supabase.co/rest/v1/decks?select=id&limit=1" \
+            -H "apikey: sb_publishable_Ign7zuRmNUuvKovtEQzJGg_Rwp-ysqA")
+          echo "HTTP $code"
+          test "$code" = "200"

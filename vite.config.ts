@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // publicado em https://felipebreis19.github.io/flashcards/
+  base: '/flashcards/',
   plugins: [
     react(),
     VitePWA({
