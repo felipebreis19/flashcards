@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Card, Deck, DeckConfig, Note, Notetype, RevlogEntry } from '../core/model'
 
-export interface MediaFile { name: string; blob: Blob }
+export interface MediaFile { name: string; data: ArrayBuffer; type: string }
 export interface MetaEntry { key: string; value: unknown }
 
 export class FcDb extends Dexie {
