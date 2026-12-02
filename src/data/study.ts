@@ -13,7 +13,7 @@ export interface Session {
 }
 
 const fallbackCfg: DeckConfig = { id: 'default', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1,
-  easyIvl: 4, startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8 }
+  easyIvl: 4, startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8, fsrsParams: [], desiredRetention: 0.9 }
 
 export async function startSession(scope: Scope, clock: () => number = Date.now): Promise<Session> {
   const [cards, notes, decks, cfgs] = await Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray()])

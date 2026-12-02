@@ -18,6 +18,33 @@ REVLOG_KIND = {0: "learn", 1: "review", 2: "relearn", 3: "filtered", 4: "manual"
 IO_FIELDS = ["Oclusão", "Imagem", "Cabeçalho", "Verso Extra", "Comentário"]
 IO_FIELDS_EN = ["Occlusion", "Image", "Header", "Back Extra", "Comments"]
 COMMENT_NAMES = {"comentario", "comentário", "comments"}
+FSRS6_DEFAULT = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614,
+                 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542]
+DESIRED_RETENTION = 0.9
+
+
+def fsrs_setup(col) -> dict[int, tuple[float, float]]:
+    """Calcula os parâmetros FSRS pessoais pelo próprio Anki, grava nos presets e devolve o estado de memória por card."""
+    try:
+        params = list(col._backend.compute_fsrs_params(search="", current_params=[], ignore_revlogs_before_ms=0,
+                                                       num_of_relearning_steps=1, health_check=False).params)
+    except Exception:
+        params = []
+    if len(params) != 21:
+        params = FSRS6_DEFAULT
+    for conf in col.decks.all_config():
+        conf["fsrsParams6"] = params
+        conf["desiredRetention"] = DESIRED_RETENTION
+        col.decks.update_config(conf)
+    memory = {}
+    for (cid,) in col.db.all("select id from cards where type != 0"):
+        try:
+            m = col._backend.compute_memory_state(cid)
+            if m.HasField("state"):
+                memory[cid] = (m.state.stability, m.state.difficulty)
+        except Exception:
+            pass
+    return {"params": params, "memory": memory}
 
 
 def study_day(epoch_ms: int, offset_min: int, rollover: int) -> int:
@@ -56,6 +83,8 @@ def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | Non
                 col.sched.empty_filtered_deck(d["id"])
         # Enterrados voltam no dia seguinte no Anki; no app, começam desenterrados.
         col.db.execute("update cards set queue = type where queue in (-2, -3)")
+        fsrs = fsrs_setup(col)
+        last_review = dict(col.db.all("select cid, max(id) from revlog where ease between 1 and 4 group by cid"))
         offset_min = int(col.get_config("localOffset", 180) or 180)
         rollover = int(col.get_config("rollover", 4) or 4)
         my_today = study_day(now_ms, offset_min, rollover)
@@ -108,7 +137,13 @@ def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | Non
                     "dueDay": None, "dueAt": None, "newPosition": None,
                     "ivl": ivl, "ease": factor or int(conf["new"]["initialFactor"]), "reps": reps, "lapses": lapses,
                     "stepIndex": max(0, len(steps) - remaining) if state in ("learning", "relearning") else 0,
-                    "flag": flags & 7, "mtime": mod * 1000}
+                    "flag": flags & 7, "mtime": mod * 1000,
+                    "stability": None, "difficulty": None, "lastReview": None}
+            if state != "new":
+                mem = fsrs["memory"].get(cid)
+                if mem:
+                    card["stability"], card["difficulty"] = round(mem[0], 4), round(mem[1], 4)
+                card["lastReview"] = last_review.get(cid)
             if state == "new":
                 card["newPosition"] = eff_due
             elif state == "review":
@@ -128,7 +163,8 @@ def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | Non
                             "graduatingIvl": c["new"]["ints"][0], "easyIvl": c["new"]["ints"][1],
                             "startingEase": c["new"]["initialFactor"] / 1000, "easyBonus": c["rev"]["ease4"],
                             "hardFactor": c["rev"].get("hardFactor", 1.2), "ivlFactor": c["rev"]["ivlFct"], "maxIvl": c["rev"]["maxIvl"],
-                            "lapseMult": c["lapse"]["mult"], "minLapseIvl": c["lapse"]["minInt"], "leechThreshold": c["lapse"]["leechFails"]})
+                            "lapseMult": c["lapse"]["mult"], "minLapseIvl": c["lapse"]["minInt"], "leechThreshold": c["lapse"]["leechFails"],
+                            "fsrsParams": fsrs["params"], "desiredRetention": DESIRED_RETENTION})
 
         revlog = [{"id": rid, "cardId": str(cid), "ease": ease, "ivl": ivl, "lastIvl": last, "ease_factor": factor,
                    "timeMs": t, "kind": REVLOG_KIND.get(typ, "manual")}

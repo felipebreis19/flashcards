@@ -2,11 +2,11 @@ import { answerCard } from './sm2'
 import type { Card, DeckConfig } from './model'
 
 const cfg: DeckConfig = { id: 'c', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1, easyIvl: 4,
-  startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8 }
+  startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8, fsrsParams: [], desiredRetention: 0.9 }
 const now = new Date('2026-12-02T12:00:00-03:00').getTime()
 const noFuzz = (x: number) => x
 const base: Card = { id: 'c1', noteId: 'n1', ord: 0, deckId: 'd', state: 'new', suspended: false, buried: false, dueDay: null, dueAt: null,
-  newPosition: 1, ivl: 0, ease: 0, reps: 0, lapses: 0, stepIndex: 0, flag: 0, mtime: 0 }
+  newPosition: 1, ivl: 0, ease: 0, reps: 0, lapses: 0, stepIndex: 0, flag: 0, mtime: 0, stability: null, difficulty: null, lastReview: null }
 // hoje = studyDay(now); review vencido hoje: dueDay = hoje
 import { studyDay } from './days'
 const today = studyDay(now)
