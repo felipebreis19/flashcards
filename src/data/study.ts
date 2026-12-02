@@ -1,0 +1,73 @@
+import { db } from './db'
+import { buildQueue, type Counts, type DoneToday, type Scope } from '../core/queue'
+import { answerCard } from '../core/sm2'
+import { studyDay } from '../core/days'
+import type { Card, Deck, DeckConfig, Ease, Note } from '../core/model'
+
+export interface Session {
+  readonly scope: Scope
+  current: Card | null
+  counts: Counts
+  doneInSession: number
+  answer(ease: Ease): Promise<void>
+}
+
+const fallbackCfg: DeckConfig = { id: 'default', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1,
+  easyIvl: 4, startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8 }
+
+export async function startSession(scope: Scope, clock: () => number = Date.now): Promise<Session> {
+  const [cards, notes, decks, cfgs] = await Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray()])
+  const noteMap = new Map<string, Note>(notes.map((n) => [n.id, n]))
+  const configs = new Map(cfgs.map((c) => [c.id, c]))
+  const deckById = new Map<string, Deck>(decks.map((d) => [d.id, d]))
+  const cardById = new Map(cards.map((c) => [c.id, c]))
+  const today = studyDay(clock())
+  const done = new Map<string, DoneToday>()
+  const dayStart = clock() - 2 * 86_400_000
+  for (const r of await db.revlog.where('id').above(dayStart).toArray()) {
+    if (studyDay(r.id) !== today) continue
+    const deckId = cardById.get(r.cardId)?.deckId
+    if (!deckId) continue
+    const d = done.get(deckId) ?? { newDone: 0, revDone: 0 }
+    if (r.kind === 'learn' && r.lastIvl === 0) d.newDone++
+    else if (r.kind === 'review') d.revDone++
+    done.set(deckId, d)
+  }
+  let lastLogId = 0
+  let busy = false
+
+  const session: Session = {
+    scope, current: null, counts: { new: 0, learning: 0, review: 0 }, doneInSession: 0,
+    async answer(ease) {
+      const cur = session.current
+      if (!cur || busy) return
+      busy = true
+      try {
+      const now = Math.max(clock(), lastLogId + 1)
+      lastLogId = now
+      const cfg = configs.get(deckById.get(cur.deckId)?.configId ?? '') ?? fallbackCfg
+      const { card, log } = answerCard(cur, ease, cfg, now)
+      await db.transaction('rw', db.cards, db.revlog, async () => {
+        await db.cards.put(card)
+        await db.revlog.add(log)
+      })
+      const idx = cards.findIndex((c) => c.id === card.id)
+      cards[idx] = card
+      const d = done.get(card.deckId) ?? { newDone: 0, revDone: 0 }
+      if (cur.state === 'new') d.newDone++
+      else if (cur.state === 'review') d.revDone++
+      done.set(card.deckId, d)
+      session.doneInSession++
+      recompute()
+      } finally { busy = false }
+    },
+  }
+  const recompute = () => {
+    const now = clock()
+    const q = buildQueue(cards, noteMap, decks, configs, scope, studyDay(now), now, done)
+    session.current = q.next
+    session.counts = q.counts
+  }
+  recompute()
+  return session
+}

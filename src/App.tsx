@@ -1,0 +1,15 @@
+import { useState } from 'react'
+import { HomeScreen } from './ui/HomeScreen'
+import { StudyScreen } from './ui/StudyScreen'
+import { SettingsScreen } from './ui/SettingsScreen'
+import type { Scope } from './core/queue'
+
+type Screen = { name: 'home' } | { name: 'study'; scope: Scope } | { name: 'settings' }
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const home = () => setScreen({ name: 'home' })
+  if (screen.name === 'study') return <StudyScreen scope={screen.scope} onExit={home} />
+  if (screen.name === 'settings') return <SettingsScreen onBack={home} />
+  return <HomeScreen onStudy={(scope) => setScreen({ name: 'study', scope })} onSettings={() => setScreen({ name: 'settings' })} />
+}
