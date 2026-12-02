@@ -30,3 +30,18 @@ export async function resolveMedia(html: string): Promise<string> {
     return url ? `${pre}${q}${url}${q}` : all
   })
 }
+
+/** Guarda o endereço local de uma imagem recém-colada (para exibir sem reler do banco). */
+export function rememberMediaUrl(name: string, url: string): void {
+  urls.set(name, url)
+}
+
+/** Volta as URLs locais (blob:) para o nome do arquivo antes de gravar o campo. */
+export function unresolveMedia(html: string): string {
+  if (!html.includes('blob:')) return html
+  const back = new Map([...urls].map(([name, url]) => [url, name]))
+  return html.replace(/(<img\b[^>]*?\bsrc=)(["'])(blob:[^"']*)\2/gi, (all, pre: string, q: string, url: string) => {
+    const name = back.get(url)
+    return name ? `${pre}${q}${name}${q}` : all
+  })
+}

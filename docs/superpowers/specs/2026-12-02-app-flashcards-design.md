@@ -95,6 +95,13 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 ### 6.6 Busca e navegador de cards
 - Busca por baralho, tag, bandeira, estado e texto. Os resultados podem ser editados ali mesmo, e tocar num card mostra a prévia exata de como ele aparece no estudo (Felipe).
 - **Busca aproximada offline:** modelo pequeno de busca por significado rodando no aparelho, grátis. Buscas muito vagas ficam com o Claude no chat (Felipe).
+- **Referência (Felipe, 02/12):** a tela "Navegar" do Anki, print em `docs/referencias/anki-navegar.png`. O que ela tem e o app deve cobrir:
+  - barra lateral com filtros de um toque: bandeiras, estado do card (novo, aprendendo, revisão, suspenso, oculto), baralhos, tipos de nota e a árvore de tags `ÁREA::Tema::Subtema`;
+  - campo de busca no topo (ex.: "hartm" acha os cards de Hartmann);
+  - lista de resultados com colunas ordenáveis: campo de ordenação (início do texto), tipo de card, vencimento ("A revisar": data, ou "Novo #posição") e baralho;
+  - editor do card selecionado ao lado, com a barra de formatação (negrito, itálico, sublinhado, sobrescrito/subscrito, cor do texto, marca-texto, listas, alinhamento, imagem) e as tags embaixo, editáveis;
+  - botão de pré-visualização do card como aparece no estudo.
+- **Layout (Claude):** no computador e no tablet deitado, três colunas como no Anki; no celular, uma coluna por vez (filtros → lista → card), com voltar.
 
 ### 6.7 Estatísticas
 - **Situação dos cards (Felipe):** dominados, aprendendo, esquecidos e novos. Definições (Claude):

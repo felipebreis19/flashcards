@@ -29,8 +29,8 @@ function Row({ node, kind, counts, onStudy, depth = 0 }: { node: TreeNode; kind:
   )
 }
 
-export function HomeScreen({ onStudy, onSettings, onStats, version = 0, badge }: {
-  onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void
+export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, version = 0, badge }: {
+  onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void; onBrowse?: () => void
   /** muda quando chegam dados de outro aparelho: recarrega a coleção */
   version?: number
   badge?: ReactNode
@@ -76,6 +76,7 @@ export function HomeScreen({ onStudy, onSettings, onStats, version = 0, badge }:
       <div className="home-head">
         <h1>{tab === 'deck' ? 'Baralhos' : 'Tags'}</h1>
         <span style={{ display: 'flex', gap: 8 }}>
+          {onBrowse && <button className="icon-btn" onClick={onBrowse} aria-label="Procurar">⌕</button>}
           {onStats && <button className="icon-btn" onClick={onStats} aria-label="Estatísticas">▥</button>}
           <button className="icon-btn" onClick={onSettings} aria-label="Ajustes">⚙</button>
         </span>
