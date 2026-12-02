@@ -1,6 +1,10 @@
-export type NotetypeKind = 'basic' | 'cloze' | 'image-occlusion' | 'substitution' | 'template'
+export type NotetypeKind = 'basic' | 'cloze' | 'image-occlusion' | 'substitution'
 export interface Template { name: string; front: string; back: string }
-export interface Notetype { id: string; name: string; kind: NotetypeKind; fieldNames: string[]; templates: Template[]; css: string }
+export interface Notetype {
+  id: string; name: string; kind: NotetypeKind; fieldNames: string[]; templates: Template[]; css: string
+  /** campo mostrado só no verso, abaixo da resposta (ex.: "Verso Extra") */
+  extraFieldIndex?: number
+}
 export interface Note { id: string; notetypeId: string; fields: string[]; tags: string[]; claudeSeal: boolean; comment: string; mtime: number }
 export type CardState = 'new' | 'learning' | 'review' | 'relearning'
 export type Flag = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
