@@ -12,6 +12,10 @@ export interface Session {
   doneInSession: number
   /** timeMs: tempo gasto no card (limitado a 60 s, como no Anki) */
   answer(ease: Ease, timeMs?: number): Promise<void>
+  /** Card mudou fora da sessão (bandeira, suspenso, baralho): atualiza e refaz a fila. */
+  updateCard(card: Card): void
+  /** Nota editada durante o estudo (texto, tags): atualiza e refaz a fila. */
+  updateNote(note: Note): void
 }
 
 const fallbackCfg: DeckConfig = { id: 'default', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1,
@@ -65,6 +69,17 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       session.doneInSession++
       recompute()
       } finally { busy = false }
+    },
+    updateCard(card) {
+      const idx = cards.findIndex((c) => c.id === card.id)
+      if (idx >= 0) cards[idx] = card
+      else cards.push(card)
+      cardById.set(card.id, card)
+      recompute()
+    },
+    updateNote(note) {
+      noteMap.set(note.id, note)
+      recompute()
     },
   }
   const recompute = () => {

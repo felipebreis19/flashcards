@@ -7,7 +7,12 @@ import { resolveMedia } from '../data/media'
 import { loadSettings } from './settings'
 import { RobotSeal } from './RobotSeal'
 import type { Scope } from '../core/queue'
-import type { Ease, Note } from '../core/model'
+import type { Card, Ease, Flag, Note } from '../core/model'
+import { saveNote, updateCards } from '../data/browse'
+import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
+import { NoteEditor, TagEditor } from './NoteEditor'
+import { StarMark } from './StarMark'
+import './browse.css'
 
 const AREAS = ['GO', 'CIR', 'CM', 'PED', 'PREV']
 
@@ -32,6 +37,18 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [showComment, setShowComment] = useState(false)
   const [loading, setLoading] = useState(true)
   const shownAt = useRef(Date.now())
+  const [sheet, setSheet] = useState<null | 'edit' | 'tags' | 'flag'>(null)
+  const [editCol, setEditCol] = useState<Collection | null>(null)
+  const [allTags, setAllTags] = useState<string[]>([])
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
+  const toastTimer = useRef<number | undefined>(undefined)
+  const showToast = useCallback((text: string, undo?: () => void) => {
+    window.clearTimeout(toastTimer.current)
+    setToast({ text, undo })
+    toastTimer.current = window.setTimeout(() => setToast(null), 5000)
+  }, [])
+  const revealedRef = useRef(false)
+  revealedRef.current = revealed
 
   const load = useCallback(async (side: 'front' | 'back') => {
     const cur = session.current?.current
@@ -42,6 +59,72 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     setHtml(n && nt ? await resolveMedia(renderCard(n, nt, cur.ord, side)) : '')
     if (side === 'front') shownAt.current = Date.now()
   }, [])
+
+  /** Depois de mexer no card/nota fora da resposta: se ainda é o mesmo card, mantém o lado; senão vai para o próximo. */
+  const afterChange = useCallback(async (prevId: string | undefined) => {
+    const s = session.current
+    if (s?.current && s.current.id === prevId) {
+      await load(revealedRef.current ? 'back' : 'front')
+    } else {
+      setRevealed(false); setShowComment(false)
+      await load('front')
+    }
+    force((x) => x + 1)
+  }, [load])
+
+  const changeCard = useCallback(async (patch: Parameters<typeof updateCards>[1], undoText?: string) => {
+    const s = session.current
+    const cur = s?.current
+    if (!s || !cur) return
+    const before: Card = { ...cur }
+    const [updated] = await updateCards([cur.id], patch)
+    if (updated) s.updateCard(updated)
+    await afterChange(cur.id)
+    if (undoText) showToast(undoText, async () => {
+      const [back] = await updateCards([before.id], { flag: before.flag, suspended: before.suspended, deckId: before.deckId })
+      if (back) s.updateCard(back)
+      setToast(null)
+      await afterChange(undefined)
+    })
+  }, [afterChange, showToast])
+
+  const setFlag = useCallback(async (f: Flag) => {
+    const cur = session.current?.current
+    if (!cur) return
+    const next = (cur.flag === f ? 0 : f) as Flag
+    await changeCard({ flag: next })
+    showToast(next === 1 ? 'Marcado como importante ★' : next ? `Bandeira ${FLAG_NAMES[next].toLowerCase()}` : cur.flag === 1 ? 'Tirado dos importantes' : 'Bandeira tirada')
+    setSheet(null)
+  }, [changeCard, showToast])
+
+  const suspend = useCallback(() => changeCard({ suspended: true }, 'Card suspenso'), [changeCard])
+
+  const openSheet = useCallback(async (kind: 'edit' | 'tags' | 'flag') => {
+    const cur = session.current?.current
+    if (!cur) return
+    if (kind === 'flag') { setSheet((v) => (v === 'flag' ? null : 'flag')); return }
+    const [notes, notetypes, decks] = await Promise.all([db.notes.toArray(), db.notetypes.toArray(), db.decks.toArray()])
+    const tags = new Set<string>()
+    notes.forEach((n) => n.tags.forEach((t) => tags.add(t)))
+    setAllTags([...tags].sort((a, b) => a.localeCompare(b, 'pt-BR')))
+    if (kind === 'edit') {
+      setEditCol({ cards: [cur], notes: new Map(notes.map((n) => [n.id, n])), notetypes: new Map(notetypes.map((n) => [n.id, n])), decks: new Map(decks.map((d) => [d.id, d])) })
+    }
+    setSheet(kind)
+  }, [])
+
+  const noteChanged = useCallback(async (n: Note) => {
+    const cur = session.current?.current
+    session.current?.updateNote(n)
+    setEditCol((c) => c && { ...c, notes: new Map(c.notes).set(n.id, n) })
+    await afterChange(cur?.id)
+  }, [afterChange])
+
+  const changeTags = useCallback(async (tags: string[]) => {
+    if (!note) return
+    const { note: saved } = await saveNote({ ...note, tags })
+    await noteChanged(saved)
+  }, [note, noteChanged])
 
   useEffect(() => {
     let alive = true
@@ -73,13 +156,19 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
+      if (e.key === 'Escape' && sheet) { e.preventDefault(); setSheet(null); return }
+      if (sheet === 'edit') return
+      if ((e.ctrlKey || e.metaKey) && /^[1-7]$/.test(e.key)) { e.preventDefault(); setFlag(Number(e.key) as Flag); return }
+      if (e.key === 'e' || e.key === 'E') { e.preventDefault(); openSheet('edit'); return }
+      if (e.key === 't' || e.key === 'T') { e.preventDefault(); openSheet('tags'); return }
+      if (e.key === '@') { e.preventDefault(); suspend(); return }
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal() }
       else if (revealed && settings.gradeButtons === 2 && ['1', '2', '3', '4'].includes(e.key)) answer(e.key === '1' ? 1 : 3)
       else if (revealed && ['1', '2', '3', '4'].includes(e.key)) answer(Number(e.key) as Ease)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, reveal, answer, settings.gradeButtons])
+  }, [revealed, reveal, answer, settings.gradeButtons, sheet, setFlag, openSheet, suspend])
 
   const s = session.current
   if (loading) return <div className="study" />
@@ -95,6 +184,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const remaining = counts.new + counts.learning + counts.review
   const pct = Math.round((s.doneInSession / Math.max(1, s.doneInSession + remaining)) * 100)
   const hot = note?.tags.some((t) => t.toLowerCase() === 'iamspe::alta')
+  const flag = s.current.flag
 
   return (
     <div className="study">
@@ -106,9 +196,37 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
           : <span className="counter"><span className="muted">faltam {remaining}</span></span>}
       </div>
       {settings.showProgressBar && <div className="progress" data-testid="progress"><div style={{ width: `${pct}%` }} /></div>}
+      <div className="study-tools" role="toolbar" aria-label="Ações do card">
+        <button className={'star-btn' + (flag === 1 ? ' on' : '')} onClick={() => setFlag(1)} aria-pressed={flag === 1}
+          aria-label={flag === 1 ? 'Tirar dos importantes' : 'Marcar como importante'} title="Importante (Ctrl+1)"><StarMark size={15} decorative /><span className="lbl">Importante</span></button>
+        <button onClick={() => openSheet('edit')} aria-label="Editar" title="Editar (E)"><ToolIcon d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /><span className="lbl">Editar</span></button>
+        <button onClick={() => openSheet('tags')} aria-label="Tags" title="Tags (T)"><ToolIcon d="M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01" /><span className="lbl">Tags</span></button>
+        <button onClick={() => openSheet('flag')} aria-label="Bandeira" title="Bandeira (Ctrl+1…7)" aria-expanded={sheet === 'flag'}>
+          <ToolIcon d="M5 21V4M5 4h11l-2 4 2 4H5" color={flag > 1 ? FLAG_COLORS[flag] : undefined} /><span className="lbl">Bandeira</span></button>
+        <button onClick={suspend} aria-label="Suspender" title="Suspender (@)"><ToolIcon d="M9 5v14M15 5v14" /><span className="lbl">Suspender</span></button>
+      </div>
+      {sheet === 'flag' && (
+        <div className="flag-pop" role="group" aria-label="Escolher bandeira">
+          {[1, 2, 3, 4, 5, 6, 7].map((f) => (
+            <button key={f} className={'flag-btn big' + (flag === f ? ' on' : '')} style={{ ['--c' as string]: FLAG_COLORS[f] }}
+              aria-label={`Bandeira ${FLAG_NAMES[f]}`} aria-pressed={flag === f} title={FLAG_NAMES[f]} onClick={() => setFlag(f as Flag)} />
+          ))}
+          {flag ? <button className="pill-btn" onClick={() => setFlag(flag as Flag)}>Tirar</button> : null}
+        </div>
+      )}
+      {sheet === 'tags' && note && (
+        <div className="tags-pop">
+          <TagEditor tags={note.tags} all={allTags} onChange={changeTags} />
+          <button className="pill-btn" onClick={() => setSheet(null)}>Pronto</button>
+        </div>
+      )}
       <div className="card">
         <div className="card-meta">
-          <span className="hot">{hot ? 'cai no IAMSPE' : ''}</span>
+          <span className="meta-left">
+            {flag === 1 && <StarMark />}
+            {flag > 1 && <span className="flag-dot" style={{ background: FLAG_COLORS[flag] }} title={`Bandeira ${FLAG_NAMES[flag]}`} />}
+            <span className="hot">{hot ? 'cai no IAMSPE' : ''}</span>
+          </span>
           {note?.claudeSeal && <RobotSeal />}
         </div>
         <div className="card-body" dangerouslySetInnerHTML={{ __html: html }} />
@@ -136,6 +254,28 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
           </div>
           )
         )}
+      {sheet === 'edit' && editCol && (
+        <div className="edit-sheet" role="dialog" aria-label="Editar card">
+          <NoteEditor key={s.current.noteId} card={s.current} col={editCol} allTags={allTags} backLabel="‹ Voltar ao card" alwaysBack
+            onNote={(n) => { void noteChanged(n) }}
+            onCards={(cs) => { const c = cs[0]; const prev = s.current?.id; if (c) { s.updateCard(c); setEditCol((x) => x && { ...x, cards: [c] }); if (c.suspended) setSheet(null); void afterChange(prev) } }}
+            onDeleted={() => { setSheet(null); void afterChange(undefined) }}
+            onBack={() => setSheet(null)} />
+        </div>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && <button onClick={toast.undo}>Desfazer</button>}
+        </div>
+      )}
     </div>
+  )
+}
+
+function ToolIcon({ d, color }: { d: string; color?: string }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill={color ? color : 'none'} fillOpacity={color ? 0.9 : 0} stroke={color ?? 'currentColor'}
+      strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
   )
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StudyScreen } from './StudyScreen'
 import { db, resetDb } from '../data/db'
@@ -94,4 +94,58 @@ test('modo de 4 botões mostra os quatro', async () => {
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
   for (const name of ['De novo', 'Difícil', 'Bom', 'Fácil']) expect(await screen.findByRole('button', { name })).toBeInTheDocument()
+})
+
+describe('ações rápidas no estudo', () => {
+  test('estrela marca como importante (bandeira vermelha) e mostra no card', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar como importante' }))
+    await waitFor(async () => expect((await db.cards.get('1'))!.flag).toBe(1))
+    expect(await screen.findByRole('img', { name: 'Importante' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tirar dos importantes' })).toBeInTheDocument()
+  })
+
+  test('bandeira roxa pelo menu, e Ctrl+7 pelo teclado tira', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Bandeira' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bandeira Roxa' }))
+    await waitFor(async () => expect((await db.cards.get('1'))!.flag).toBe(7))
+    await userEvent.keyboard('{Control>}7{/Control}')
+    await waitFor(async () => expect((await db.cards.get('1'))!.flag).toBe(0))
+  })
+
+  test('suspender passa para o próximo e dá para desfazer', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    expect(await screen.findByText('Pergunta dois')).toBeInTheDocument()
+    expect((await db.cards.get('1'))!.suspended).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(async () => expect((await db.cards.get('1'))!.suspended).toBe(false))
+    expect(await screen.findByText(/depressão pós-parto/)).toBeInTheDocument()
+  })
+
+  test('tags rápidas: acrescenta sem sair do card', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Tags' }))
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Nova tag' }), 'Revisar{Enter}')
+    await waitFor(async () => expect((await db.notes.get('n-1'))!.tags).toContain('Revisar'))
+    expect(screen.getByText(/depressão pós-parto/)).toBeInTheDocument()
+  })
+
+  test('editar durante o estudo e voltar para o mesmo card, já corrigido', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const texto = await screen.findByRole('textbox', { name: 'Texto' })
+    texto.innerHTML = 'O {{s::*baby blues/depressão maior}} é autolimitado.'
+    fireEvent.input(texto)
+    await userEvent.click(screen.getByRole('button', { name: '‹ Voltar ao card' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar card' })).toBeNull())
+    expect(await screen.findByText(/depressão maior/)).toBeInTheDocument()
+    expect((await db.notes.get('n-1'))!.fields[0]).toContain('depressão maior')
+  })
 })

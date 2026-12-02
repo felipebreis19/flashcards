@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import './browse.css'
+import './study.css'
+import { deleteNote, saveNote, updateCards } from '../data/browse'
+import { resolveMedia } from '../data/media'
+import { renderCard } from '../core/render'
+import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
+import { FieldEditor, FormatBar } from './FieldEditor'
+import { loadCollapsed, saveCollapsed } from './browseColumns'
+import { RobotSeal } from './RobotSeal'
+import type { Card, Flag, Note } from '../core/model'
+
+const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
+
+export function TagEditor({ tags, all, onChange }: { tags: string[]; all: string[]; onChange: (t: string[]) => void }) {
+  const [draft, setDraft] = useState('')
+  const add = () => {
+    const parts = draft.split(/[\s,]+/).map((t) => t.trim()).filter(Boolean)
+    const next = [...tags]
+    for (const p of parts) if (!next.some((t) => t.toLowerCase() === p.toLowerCase())) next.push(p)
+    setDraft('')
+    if (next.length !== tags.length) onChange(next)
+  }
+  return (
+    <div className="tag-editor">
+      <div className="field-label">Tags</div>
+      <div className="tags">
+        {tags.map((t) => (
+          <span key={t} className="tag-chip">{t.replace(/_/g, ' ')}
+            <button aria-label={`Tirar a tag ${t}`} onClick={() => onChange(tags.filter((x) => x !== t))}>×</button>
+          </span>
+        ))}
+        <input list="all-tags" value={draft} placeholder="+ tag" aria-label="Nova tag"
+          onChange={(e) => setDraft(e.target.value)} onBlur={add}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add() } }} />
+        <datalist id="all-tags">{all.map((t) => <option key={t} value={t} />)}</datalist>
+      </div>
+    </div>
+  )
+}
+
+export function Preview({ card, note, col, onClose }: { card: Card; note: Note; col: Collection; onClose: () => void }) {
+  const [side, setSide] = useState<'front' | 'back'>('front')
+  const [html, setHtml] = useState('')
+  const nt = col.notetypes.get(note.notetypeId)
+  const [showComment, setShowComment] = useState(true)
+  const [commentHtml, setCommentHtml] = useState('')
+  useEffect(() => { resolveMedia(note.comment).then(setCommentHtml) }, [note.comment])
+  useEffect(() => {
+    if (nt) resolveMedia(renderCard(note, nt, card.ord, side)).then(setHtml)
+  }, [note, nt, card.ord, side])
+  return (
+    <div className="preview-back" onClick={onClose}>
+      <div className="preview" role="dialog" aria-label="Prévia do cartão" onClick={(e) => e.stopPropagation()}>
+        <div className="card">
+          <div className="card-meta"><span>{side === 'front' ? 'Frente' : 'Verso'}</span>{note.claudeSeal && <RobotSeal />}</div>
+          <div className="card-body" dangerouslySetInnerHTML={{ __html: html }} />
+          {side === 'back' && note.comment.trim() && (
+            <>
+              <button className="comment-toggle" onClick={() => setShowComment((v) => !v)} aria-expanded={showComment}>
+                {showComment ? 'Esconder comentário' : 'Mostrar comentário'}</button>
+              {showComment && <div className="comment" dangerouslySetInnerHTML={{ __html: commentHtml }} />}
+            </>
+          )}
+        </div>
+        <div className="preview-actions">
+          <button onClick={() => setSide((s) => (s === 'front' ? 'back' : 'front'))}>{side === 'front' ? 'Mostrar resposta' : 'Ver frente'}</button>
+          <button onClick={onClose}>Fechar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onBack, backLabel = '‹ Lista', alwaysBack = false }: {
+  card: Card; col: Collection; allTags: string[]
+  onNote: (n: Note, newCards: Card[]) => void; onCards: (c: Card[]) => void; onDeleted: (noteId: string, cardIds: string[]) => void
+  onBack: () => void
+  /** texto do botão de voltar; no estudo ele aparece em qualquer tela */
+  backLabel?: string; alwaysBack?: boolean
+}) {
+  const note = col.notes.get(card.noteId)!
+  const nt = col.notetypes.get(note.notetypeId)
+  const [draft, setDraft] = useState<Note>(note)
+  const [status, setStatus] = useState<'salvo' | 'editando' | 'salvando'>('salvo')
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [preview, setPreview] = useState(false)
+  const [collapsed, setCollapsed] = useState<string[]>(loadCollapsed)
+  const toggle = (name: string) => {
+    const next = collapsed.includes(name) ? collapsed.filter((x) => x !== name) : [...collapsed, name]
+    setCollapsed(next); saveCollapsed(next)
+  }
+  const latest = useRef({ draft: note, dirty: false })
+  const timer = useRef<number | undefined>(undefined)
+
+  const flush = useCallback(async () => {
+    window.clearTimeout(timer.current)
+    const { draft: d, dirty: isDirty } = latest.current
+    if (!isDirty) return
+    latest.current.dirty = false
+    setStatus('salvando')
+    const { note: saved, newCards } = await saveNote(d)
+    onNote(saved, newCards)
+    setStatus('salvo')
+  }, [onNote])
+
+  // salva ao sair do card ou da tela
+  useEffect(() => () => { void flush() }, [flush])
+
+  const change = (n: Note) => {
+    setDraft(n); latest.current = { draft: n, dirty: true }; setStatus('editando')
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => { void flush() }, 900)
+  }
+  const setField = (i: number, html: string) => {
+    const fields = [...latest.current.draft.fields]
+    fields[i] = html
+    change({ ...latest.current.draft, fields })
+  }
+  const patchCard = async (p: Parameters<typeof updateCards>[1]) => onCards(await updateCards([card.id], p))
+  const names = nt?.fieldNames ?? note.fields.map((_, i) => `Campo ${i + 1}`)
+
+  return (
+    <div className="editor" aria-label="Editor do cartão">
+      <div className="editor-top">
+        <button className={'back' + (alwaysBack ? '' : ' narrow-only')} onClick={async () => { await flush(); onBack() }}>{backLabel}</button>
+        <select aria-label="Baralho" value={card.deckId} onChange={(e) => patchCard({ deckId: e.target.value })}>
+          {[...col.decks.values()].sort((a, b) => collator.compare(a.name, b.name)).map((d) => <option key={d.id} value={d.id}>{d.name.replace(/::/g, ' › ')}</option>)}
+        </select>
+        <span className="flags" role="group" aria-label="Bandeira">
+          {[1, 2, 3, 4, 5, 6, 7].map((f) => (
+            <button key={f} className={'flag-btn' + (card.flag === f ? ' on' : '')} style={{ ['--c' as string]: FLAG_COLORS[f] }}
+              aria-label={`Bandeira ${FLAG_NAMES[f]}`} aria-pressed={card.flag === f}
+              onClick={() => patchCard({ flag: (card.flag === f ? 0 : f) as Flag })} />
+          ))}
+        </span>
+        <button className="pill-btn" onClick={async () => { await flush(); setPreview(true) }}>Prévia</button>
+      </div>
+      <FormatBar target={target} cloze={nt?.kind === 'cloze'} onChanged={() => {}} />
+      <div className="fields">
+        {note.fields.map((f, i) => (
+          <FieldEditor key={note.id + ':' + i} label={names[i] ?? `Campo ${i + 1}`} html={f}
+            onChange={(h) => setField(i, h)} onFocus={setTarget} onBlur={() => { void flush() }}
+            collapsed={collapsed.includes(names[i] ?? '')} onToggle={() => toggle(names[i] ?? `Campo ${i + 1}`)} />
+        ))}
+        <FieldEditor key={note.id + ':comment'} label="Comentário" html={note.comment}
+          onChange={(h) => change({ ...latest.current.draft, comment: h })} onFocus={setTarget} onBlur={() => { void flush() }}
+          collapsed={collapsed.includes('Comentário')} onToggle={() => toggle('Comentário')} />
+        <TagEditor tags={draft.tags} all={allTags} onChange={(tags) => { change({ ...latest.current.draft, tags }); }} />
+      </div>
+      <div className="editor-foot">
+        <label className="check"><input type="checkbox" checked={card.suspended} onChange={(e) => patchCard({ suspended: e.target.checked })} /> Suspenso</label>
+        <label className="check"><input type="checkbox" checked={draft.claudeSeal} onChange={(e) => change({ ...latest.current.draft, claudeSeal: e.target.checked })} /> Selo do Claude</label>
+        <span className="save-status" aria-live="polite">{status === 'salvo' ? 'salvo ✓' : status === 'salvando' ? 'salvando…' : 'editando…'}</span>
+        {confirmDel
+          ? <span className="del-confirm">
+              <button className="danger" onClick={async () => { const ids = await deleteNote(note.id); onDeleted(note.id, ids) }}>Toque de novo para apagar</button>
+              <button onClick={() => setConfirmDel(false)}>Cancelar</button>
+            </span>
+          : <button className="danger-link" onClick={() => setConfirmDel(true)}>Apagar nota</button>}
+      </div>
+      {preview && <Preview card={card} note={draft} col={col} onClose={() => setPreview(false)} />}
+    </div>
+  )
+}
+

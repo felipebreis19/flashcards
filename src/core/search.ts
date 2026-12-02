@@ -39,7 +39,7 @@ export function noteSearchText(note: Note, nt?: Notetype, where: SearchIn = SEAR
 }
 
 export type StateFilter = 'new' | 'learning' | 'review' | 'suspended'
-export const FLAG_NAMES = ['', 'Vermelha', 'Laranja', 'Verde', 'Azul', 'Rosa', 'Turquesa', 'Roxa'] as const
+export const FLAG_NAMES = ['', 'Vermelha (importante)', 'Laranja', 'Verde', 'Azul', 'Rosa', 'Turquesa', 'Roxa'] as const
 export const FLAG_COLORS = ['', '#E5484D', '#F76B15', '#30A46C', '#3E63DD', '#E93D82', '#12A594', '#8E4EC6'] as const
 
 /** Filtros escolhidos na barra lateral (um de cada tipo). */
@@ -91,6 +91,7 @@ export function searchCards(col: Collection, query: string, filters: Filters, te
       case 'is': {
         const v = fold(value)
         if (v === 'suspended' || v === 'suspenso') return c.suspended
+        if (v === 'importante' || v === 'importantes' || v === 'star') return c.flag === 1
         const st = c.state === 'relearning' ? 'learning' : c.state
         return st === ({ novo: 'new', aprendendo: 'learning', learn: 'learning', revisao: 'review' } as Record<string, string>)[v] || st === v
       }
