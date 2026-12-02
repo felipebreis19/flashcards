@@ -1,6 +1,6 @@
 # App de flashcards do Felipe: design
 
-Data: 02/12/2026 · Status: rascunho para aprovação
+Data: 02/12/2026 · Status: aprovado pelo Felipe em 02/12/2026
 
 Neste documento, "(Felipe)" marca o que ele decidiu e "(Claude)" marca uma decisão minha, que ele pode corrigir.
 
@@ -69,6 +69,7 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 - Os tipos próprios do IAMSPE migram com o HTML e o estilo preservados.
 
 ### 6.2 Organização
+- **Padrão de organização (Felipe):** baralhos por área, como hoje, e **tags no padrão da Medway**: `ÁREA::Tema::Subtema`, com as siglas que ele já usa (GO, CIR, CM, PED, PREV) e os nomes exatamente como a Medway classifica. Cards novos, inclusive os criados pelo Claude, seguem esse padrão.
 - Baralhos com sub-baralhos, tags hierárquicas e bandeiras 1 a 7. A bandeira laranja significa "Claude reescrever mais didático", regra dele.
 - A árvore de tags precisa ser tão fácil de navegar e estudar quanto a de baralhos: tocar numa tag e estudar.
 - **Comentário:** campo por card que aparece recolhido no verso e abre com um toque (Claude).
@@ -111,6 +112,7 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 - Um "despertador" grátis acessa o banco a cada poucos dias para o Supabase não pausar (Claude).
 
 ### 6.10 Migração (Felipe)
+- Migra só o perfil "IAMSPE". O perfil "Usuário 1" é uma cópia antiga, sem uso desde out/2026 (Claude, autorizado pelo Felipe).
 - O Claude lê o arquivo do Anki no próprio ambiente dele e sobe tudo pronto para o banco: notas, cards, estado de agendamento, histórico completo de revisões, baralhos, tags, bandeiras, imagens e o selo do Claude (a tag `Claude` vira o selo).
 - A importação pode ser repetida. A versão final é feita no dia da troca, para pegar as revisões feitas até lá.
 - **Conferência obrigatória:** depois da migração, cada card vence no mesmo dia que venceria no Anki, conferido por amostragem e pela contagem de vencimentos por dia.
