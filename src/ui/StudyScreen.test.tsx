@@ -29,8 +29,8 @@ test('ao mostrar a resposta, a frase certa ocupa o lugar da errada', async () =>
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   expect(await screen.findByText(/depressão pós-parto/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Mostrar resposta' }))
+  expect(await screen.findByText('baby blues')).toHaveClass('fc-resolved')
   expect(screen.queryByText(/depressão pós-parto/)).toBeNull()
-  expect(screen.getByText('baby blues')).toHaveClass('fc-resolved')
 })
 
 test('pílula mostra o assunto da tag da Medway', async () => {
@@ -73,7 +73,8 @@ test('comentário fica recolhido no verso', async () => {
   await db.notes.update('n-1', { comment: 'Até 2 semanas.' })
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+  const toggle = await screen.findByRole('button', { name: 'Comentário' })
   expect(screen.queryByText('Até 2 semanas.')).toBeNull()
-  await userEvent.click(screen.getByRole('button', { name: 'Comentário' }))
+  await userEvent.click(toggle)
   expect(screen.getByText('Até 2 semanas.')).toBeInTheDocument()
 })
