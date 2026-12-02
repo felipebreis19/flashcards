@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ClipboardEvent } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { resolveMedia, unresolveMedia } from '../data/media'
 import { storePastedImage } from '../data/browse'
 import { plainText } from '../core/search'
@@ -55,22 +55,49 @@ export function FieldEditor({ label, html, onChange, onFocus, onBlur, collapsed 
   )
 }
 
-const COLORS = [
-  { name: 'Vermelho', v: '#E03131' }, { name: 'Verde', v: '#2F9E8F' }, { name: 'Azul', v: '#1971C2' },
-  { name: 'Terracota', v: '#C2502A' }, { name: 'Roxo', v: '#7048E8' },
+/**
+ * Cores fixas no tom do tema "clínico editorial" (papel e terracota). São tons médios,
+ * legíveis tanto no papel claro quanto no modo escuro.
+ */
+export const THEME_COLORS = [
+  { name: 'Terracota', v: '#C2502A' }, { name: 'Sálvia', v: '#4E8A5C' }, { name: 'Ardósia', v: '#3D74A8' },
+  { name: 'Ocre', v: '#B8862B' }, { name: 'Ameixa', v: '#8E5A86' },
 ]
-const MARKS = [{ name: 'Amarelo', v: '#FFE066' }, { name: 'Verde-claro', v: '#B2F2BB' }, { name: 'Rosa', v: '#FCC2D7' }]
+/** Marca-texto translúcido: funciona no claro e no escuro sem apagar o texto. */
+export const THEME_MARKS = [
+  { name: 'Âmbar', v: 'rgba(224, 168, 60, 0.35)' }, { name: 'Sálvia', v: 'rgba(110, 170, 120, 0.32)' }, { name: 'Terracota', v: 'rgba(214, 110, 80, 0.28)' },
+]
+
+const RECENT_KEY = 'fc.recentColors'
+export function loadRecentColors(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as unknown; return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x)).slice(0, 4) : [] } catch { return [] }
+}
+export function pushRecentColor(c: string): string[] {
+  const next = [c.toLowerCase(), ...loadRecentColors().filter((x) => x.toLowerCase() !== c.toLowerCase())].slice(0, 4)
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* storage indisponível */ }
+  return next
+}
 
 /** Barra de formatação. Usa onMouseDown + preventDefault para não tirar a seleção do campo. */
 export function FormatBar({ target, cloze, onChanged }: { target: HTMLDivElement | null; cloze: boolean; onChanged: () => void }) {
+  const [recent, setRecent] = useState<string[]>(loadRecentColors)
+  const saved = useRef<Range | null>(null)
   const run = (cmd: string, value?: string) => {
     if (!target) return
     if (document.activeElement !== target) target.focus()
+    if (saved.current) {
+      const sel = window.getSelection()
+      sel?.removeAllRanges(); sel?.addRange(saved.current); saved.current = null
+    }
     if (cmd === 'hiliteColor' && !document.queryCommandSupported?.('hiliteColor')) cmd = 'backColor'
     document.execCommand('styleWithCSS', false, 'true')
     document.execCommand(cmd, false, value)
     target.dispatchEvent(new Event('input', { bubbles: true }))
     onChanged()
+  }
+  const keepSelection = () => {
+    const sel = window.getSelection()
+    if (target && sel?.rangeCount && target.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange()
   }
   const addCloze = () => {
     if (!target) return
@@ -87,6 +114,10 @@ export function FormatBar({ target, cloze, onChanged }: { target: HTMLDivElement
     <button type="button" className={'fb ' + cls} title={title} aria-label={title} disabled={!target}
       onMouseDown={(e) => { e.preventDefault(); fn() }}>{label}</button>
   )
+  const swatch = (key: string, title: string, color: string, fn: () => void, mark = false) => (
+    <button key={key} type="button" className={'fb swatch' + (mark ? ' mark' : '')} title={title} aria-label={title} disabled={!target}
+      onMouseDown={(e) => { e.preventDefault(); fn() }}><span style={{ background: color }} /></button>
+  )
   return (
     <div className="format-bar" role="toolbar" aria-label="Formatação">
       {b('B', 'Negrito', () => run('bold'), 'fb-b')}
@@ -95,14 +126,15 @@ export function FormatBar({ target, cloze, onChanged }: { target: HTMLDivElement
       {b('x²', 'Sobrescrito', () => run('superscript'))}
       {b('x₂', 'Subscrito', () => run('subscript'))}
       <span className="fb-sep" />
-      {COLORS.map((c) => (
-        <button key={c.v} type="button" className="fb swatch" title={`Cor ${c.name}`} aria-label={`Cor ${c.name}`} disabled={!target}
-          onMouseDown={(e) => { e.preventDefault(); run('foreColor', c.v) }}><span style={{ background: c.v }} /></button>
-      ))}
-      {MARKS.map((c) => (
-        <button key={c.v} type="button" className="fb swatch mark" title={`Marca-texto ${c.name}`} aria-label={`Marca-texto ${c.name}`} disabled={!target}
-          onMouseDown={(e) => { e.preventDefault(); run('hiliteColor', c.v) }}><span style={{ background: c.v }} /></button>
-      ))}
+      {THEME_COLORS.map((c) => swatch(c.v, `Cor ${c.name}`, c.v, () => run('foreColor', c.v)))}
+      {THEME_MARKS.map((c) => swatch(c.v, `Marca-texto ${c.name}`, c.v, () => run('hiliteColor', c.v), true))}
+      <span className="fb-sep" />
+      <label className={'fb swatch spectrum' + (target ? '' : ' off')} title="Escolher outra cor" onMouseDown={keepSelection} onTouchStart={keepSelection}>
+        <span />
+        <input type="color" aria-label="Escolher outra cor" disabled={!target}
+          onChange={(e) => { const c = e.target.value; run('foreColor', c); setRecent(pushRecentColor(c)) }} />
+      </label>
+      {recent.map((c) => swatch('r' + c, `Cor recente ${c}`, c, () => { run('foreColor', c); setRecent(pushRecentColor(c)) }))}
       <span className="fb-sep" />
       {b('•', 'Lista', () => run('insertUnorderedList'))}
       {b('1.', 'Lista numerada', () => run('insertOrderedList'))}

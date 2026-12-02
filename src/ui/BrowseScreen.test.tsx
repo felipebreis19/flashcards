@@ -132,3 +132,15 @@ test('"Procurar em" tira o verso da busca', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Verso' }))
   await screen.findByText('0 cards')
 })
+
+test('cores fixas do tema e as 4 últimas cores do espectro', async () => {
+  localStorage.clear()
+  const { pushRecentColor, loadRecentColors } = await import('./FieldEditor')
+  for (const c of ['#111111', '#222222', '#333333', '#444444', '#222222', '#555555']) pushRecentColor(c)
+  expect(loadRecentColors()).toEqual(['#555555', '#222222', '#444444', '#333333'])
+  render(<BrowseScreen onBack={() => {}} />)
+  await userEvent.click(await screen.findByText('Baby blues'))
+  for (const n of ['Terracota', 'Sálvia', 'Ardósia', 'Ocre', 'Ameixa']) expect(screen.getByRole('button', { name: `Cor ${n}` })).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /^Cor recente/ })).toHaveLength(4)
+  expect(screen.getByLabelText('Escolher outra cor', { selector: 'input' })).toBeInTheDocument()
+})
