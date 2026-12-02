@@ -8,6 +8,8 @@
   --chip: #F3E6D8; --chip-border: #D9B49A; --chip-ink: #7A3519; --pill: #EFE4D2; --pill-ink: #8A3D1E;
   --btn: #1E1B16; --btn-ink: #F6F1E7; --track: #E6DCC9;
   --c-new: #2F6FB5; --c-rev: #3E7A4A;
+  /* escala única de cantos: card e botões grandes, menus, campos */
+  --r-lg: 14px; --r-md: 12px; --r-sm: 10px;
 }
 [data-mode='dark'] {
   --bg: #17140F; --card: #211D17; --line: #3A332A; --ink: #EDE6D8; --mute: #A39985; --acc: #E07A52;
