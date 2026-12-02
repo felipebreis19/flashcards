@@ -72,6 +72,7 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 - **Padrão de organização (Felipe):** baralhos por área, como hoje, e **tags no padrão da Medway**: `ÁREA::Tema::Subtema`, com as siglas que ele já usa (GO, CIR, CM, PED, PREV) e os nomes exatamente como a Medway classifica. Cards novos, inclusive os criados pelo Claude, seguem esse padrão.
 - Baralhos com sub-baralhos, tags hierárquicas e bandeiras 1 a 7. A bandeira laranja significa "Claude reescrever mais didático", regra dele.
 - A árvore de tags precisa ser tão fácil de navegar e estudar quanto a de baralhos: tocar numa tag e estudar.
+- **Estudar por tag ou por baralho mexe no mesmo card (Felipe):** não existe cópia. Uma revisão feita pela tag atualiza o agendamento do card, conta como estudada no baralho dele e sai das pendências de lá.
 - **Comentário:** campo por card que aparece recolhido no verso e abre com um toque (Claude).
 
 ### 6.3 Selo do Claude
