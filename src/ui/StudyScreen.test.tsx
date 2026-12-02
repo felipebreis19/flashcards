@@ -1,0 +1,79 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { StudyScreen } from './StudyScreen'
+import { db, resetDb } from '../data/db'
+import { saveSettings } from './settings'
+import { card, cfg, decks, note } from '../test/fixtures'
+
+const scope = { kind: 'deck' as const, deckName: 'Cards do Sucesso::3 GO' }
+const SUB = 'O {{s::*baby blues/depressão pós-parto}} é autolimitado{{s::*/a}}.'
+
+beforeEach(async () => {
+  await resetDb()
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true })
+  await db.decks.bulkPut(decks)
+  await db.deckConfigs.put(cfg)
+  await db.notetypes.bulkPut([
+    { id: 'sub', name: 'Substituição', kind: 'substitution', fieldNames: ['Texto', 'Verso Extra'], templates: [], css: '', extraFieldIndex: 1 },
+    { id: 'basic', name: 'Básico', kind: 'basic', fieldNames: ['Frente', 'Verso'], templates: [], css: '' },
+  ])
+  await db.notes.bulkPut([
+    note('n-1', ['GO::Obstetrícia::Puerpério', 'Claude'], { notetypeId: 'sub', fields: [SUB, ''], claudeSeal: true }),
+    note('n-2', [], { fields: ['Pergunta dois', 'Resposta dois'] }),
+    note('n-3', [], { fields: ['Pergunta três', 'Resposta três'] }),
+  ])
+  await db.cards.bulkPut([card('1', { newPosition: 1 }), card('2', { newPosition: 2 }), card('3', { newPosition: 3 })])
+})
+
+test('ao mostrar a resposta, a frase certa ocupa o lugar da errada', async () => {
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  expect(await screen.findByText(/depressão pós-parto/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Mostrar resposta' }))
+  expect(screen.queryByText(/depressão pós-parto/)).toBeNull()
+  expect(screen.getByText('baby blues')).toHaveClass('fc-resolved')
+})
+
+test('pílula mostra o assunto da tag da Medway', async () => {
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  expect(await screen.findByText('Obstetrícia · Puerpério')).toBeInTheDocument()
+})
+
+test('modo "faltam" mostra o total restante', async () => {
+  saveSettings({ colorMode: 'light', counterMode: 'remaining', showProgressBar: true })
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  expect(await screen.findByText('faltam 3')).toBeInTheDocument()
+})
+
+test('barra some quando desligada', async () => {
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: false })
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await screen.findByText(/depressão pós-parto/)
+  expect(screen.queryByTestId('progress')).toBeNull()
+})
+
+test('robô aparece só em card do Claude', async () => {
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  expect(await screen.findByLabelText('Card criado pelo Claude')).toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  await userEvent.keyboard('3')
+  await screen.findByText('Pergunta dois')
+  expect(screen.queryByLabelText('Card criado pelo Claude')).toBeNull()
+})
+
+test('tecla 3 responde Bom e avança', async () => {
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await screen.findByText(/depressão pós-parto/)
+  await userEvent.keyboard(' ')
+  await userEvent.keyboard('3')
+  expect(await screen.findByText('Pergunta dois')).toBeInTheDocument()
+  await waitFor(async () => expect(await db.revlog.count()).toBe(1))
+})
+
+test('comentário fica recolhido no verso', async () => {
+  await db.notes.update('n-1', { comment: 'Até 2 semanas.' })
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+  expect(screen.queryByText('Até 2 semanas.')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Comentário' }))
+  expect(screen.getByText('Até 2 semanas.')).toBeInTheDocument()
+})
