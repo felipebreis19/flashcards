@@ -1,0 +1,31 @@
+import { db, resetDb } from './db'
+import { startSession } from './study'
+import { card, cfg, decks, note } from '../test/fixtures'
+import { studyDay } from '../core/days'
+
+const now = new Date('2026-12-02T12:00:00-03:00').getTime()
+
+beforeEach(async () => {
+  await resetDb()
+  await db.decks.bulkPut(decks)
+  await db.deckConfigs.put(cfg)
+  await db.notes.put(note('n-r', ['GO::Obstetrícia::Puerpério']))
+  await db.cards.put(card('r', { state: 'review', dueDay: studyDay(now), ivl: 5, newPosition: null }))
+})
+
+test('responder pela tag tira o card das pendências do baralho', async () => {
+  const s = await startSession({ kind: 'tag', tag: 'GO::Obstetrícia' }, () => now)
+  expect(s.current?.id).toBe('r')
+  await s.answer(3)
+  const deck = await startSession({ kind: 'deck', deckName: 'Cards do Sucesso::3 GO' }, () => now)
+  expect(deck.counts.review).toBe(0)
+  expect(await db.revlog.count()).toBe(1)
+  expect((await db.cards.get('r'))?.ivl).toBeGreaterThan(5)
+})
+
+test('sessão conta os feitos e avança', async () => {
+  const s = await startSession({ kind: 'deck', deckName: 'Cards do Sucesso' }, () => now)
+  await s.answer(3)
+  expect(s.doneInSession).toBe(1)
+  expect(s.current).toBeNull()
+})
