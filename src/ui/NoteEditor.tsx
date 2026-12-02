@@ -8,6 +8,7 @@ import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
 import { FieldEditor, FormatBar } from './FieldEditor'
 import { loadCollapsed, saveCollapsed } from './browseColumns'
 import { RobotSeal } from './RobotSeal'
+import { linkHost, safeLink } from '../core/link'
 import type { Card, Flag, Note } from '../core/model'
 
 const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
@@ -61,6 +62,11 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
                 {showComment ? 'Esconder comentário' : 'Mostrar comentário'}</button>
               {showComment && <div className="comment" dangerouslySetInnerHTML={{ __html: commentHtml }} />}
             </>
+          )}
+          {side === 'back' && safeLink(note.link) && (
+            <a className="q-link" href={safeLink(note.link)} target="_blank" rel="noopener noreferrer">
+              Abrir questão <span aria-hidden="true">↗</span><span className="q-host">{linkHost(safeLink(note.link))}</span>
+            </a>
           )}
         </div>
         <div className="preview-actions">
@@ -147,6 +153,14 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
         <FieldEditor key={note.id + ':comment'} label="Comentário" html={note.comment}
           onChange={(h) => change({ ...latest.current.draft, comment: h })} onFocus={setTarget} onBlur={() => { void flush() }}
           collapsed={collapsed.includes('Comentário')} onToggle={() => toggle('Comentário')} />
+        <div className="link-field">
+          <label className="field-label" htmlFor={'link-' + note.id}>Link da questão</label>
+          <div className="link-row">
+            <input id={'link-' + note.id} type="url" inputMode="url" placeholder="https://app.medway.com.br/…" value={draft.link ?? ''}
+              onChange={(e) => change({ ...latest.current.draft, link: e.target.value.trim() })} onBlur={() => { void flush() }} />
+            {safeLink(draft.link) && <a className="pill-btn" href={safeLink(draft.link)} target="_blank" rel="noopener noreferrer">Abrir ↗</a>}
+          </div>
+        </div>
         <TagEditor tags={draft.tags} all={allTags} onChange={(tags) => { change({ ...latest.current.draft, tags }); }} />
       </div>
       <div className="editor-foot">

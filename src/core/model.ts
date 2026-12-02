@@ -5,7 +5,11 @@ export interface Notetype {
   /** campo mostrado só no verso, abaixo da resposta (ex.: "Verso Extra") */
   extraFieldIndex?: number
 }
-export interface Note { id: string; notetypeId: string; fields: string[]; tags: string[]; claudeSeal: boolean; comment: string; mtime: number }
+export interface Note {
+  id: string; notetypeId: string; fields: string[]; tags: string[]; claudeSeal: boolean; comment: string; mtime: number
+  /** link da questão que originou o card (ex.: questão errada na Medway) */
+  link?: string
+}
 export type CardState = 'new' | 'learning' | 'review' | 'relearning'
 export type Flag = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 export interface Card {

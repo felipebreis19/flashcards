@@ -2,10 +2,10 @@ import { loadSettings, saveSettings, applyColorMode } from './settings'
 
 test('padrões quando não há nada salvo', () => {
   localStorage.clear()
-  expect(loadSettings()).toEqual({ colorMode: 'system', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2 })
+  expect(loadSettings()).toEqual({ colorMode: 'system', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2, alwaysShowComment: false, alwaysShowLink: false })
 })
 test('salva e recarrega', () => {
-  saveSettings({ colorMode: 'dark', counterMode: 'remaining', showProgressBar: false, gradeButtons: 4 })
+  saveSettings({ colorMode: 'dark', counterMode: 'remaining', showProgressBar: false, gradeButtons: 4, alwaysShowComment: true, alwaysShowLink: false })
   expect(loadSettings().counterMode).toBe('remaining')
   expect(loadSettings().gradeButtons).toBe(4)
 })

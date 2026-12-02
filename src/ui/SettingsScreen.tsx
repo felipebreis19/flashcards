@@ -32,6 +32,10 @@ export function SettingsScreen({ onBack, account }: { onBack: () => void; accoun
       {seg('showProgressBar', [[true, 'Visível'], [false, 'Oculta']])}
       <h2>Botões de resposta</h2>
       {seg('gradeButtons', [[2, 'Errei / Acertei'], [4, 'Quatro botões']])}
+      <h2>Comentário no verso</h2>
+      {seg('alwaysShowComment', [[true, 'Sempre aberto'], [false, 'Abrir com um toque']])}
+      <h2>Link da questão no verso</h2>
+      {seg('alwaysShowLink', [[true, 'Sempre aberto'], [false, 'Abrir com um toque']])}
       <h2>Retenção desejada</h2>
       <div className="seg">
         {[0.85, 0.9, 0.95].map((r) => <button key={r} aria-pressed={retention === r} onClick={() => pickRetention(r)}>{Math.round(r * 100)}%</button>)}

@@ -1,5 +1,5 @@
 import { SEARCH_ALL, type SearchIn } from '../core/search'
-export type ColumnId = 'question' | 'answer' | 'comment' | 'tags' | 'type' | 'due' | 'deck' | 'notetype' | 'interval' | 'lapses'
+export type ColumnId = 'question' | 'answer' | 'comment' | 'link' | 'tags' | 'type' | 'due' | 'deck' | 'notetype' | 'interval' | 'lapses'
 
 export interface ColumnDef { id: ColumnId; label: string; width: string; numeric?: boolean }
 
@@ -15,6 +15,7 @@ export const COLUMNS: ColumnDef[] = [
   { id: 'question', label: 'Pergunta', width: 'minmax(0, 1fr)' },
   { id: 'answer', label: 'Resposta', width: 'minmax(0, 1fr)' },
   { id: 'comment', label: 'Comentário', width: 'minmax(0, 0.8fr)' },
+  { id: 'link', label: 'Link', width: 'minmax(0, 0.5fr)' },
   { id: 'tags', label: 'Tags', width: 'minmax(0, 0.7fr)' },
   { id: 'type', label: 'Tipo', width: '72px' },
   { id: 'due', label: 'A revisar', width: '96px', numeric: true },

@@ -10,7 +10,7 @@ const SUB = 'O {{s::*baby blues/depressão pós-parto}} é autolimitado{{s::*/a}
 
 beforeEach(async () => {
   await resetDb()
-  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2 })
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2, alwaysShowComment: false, alwaysShowLink: false })
   await db.decks.bulkPut(decks)
   await db.deckConfigs.put(cfg)
   await db.notetypes.bulkPut([
@@ -39,13 +39,13 @@ test('pílula mostra o assunto da tag da Medway', async () => {
 })
 
 test('modo "faltam" mostra o total restante', async () => {
-  saveSettings({ colorMode: 'light', counterMode: 'remaining', showProgressBar: true, gradeButtons: 2 })
+  saveSettings({ colorMode: 'light', counterMode: 'remaining', showProgressBar: true, gradeButtons: 2, alwaysShowComment: false, alwaysShowLink: false })
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   expect(await screen.findByText('faltam 3')).toBeInTheDocument()
 })
 
 test('barra some quando desligada', async () => {
-  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: false, gradeButtons: 2 })
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: false, gradeButtons: 2, alwaysShowComment: false, alwaysShowLink: false })
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   await screen.findByText(/depressão pós-parto/)
   expect(screen.queryByTestId('progress')).toBeNull()
@@ -90,7 +90,7 @@ test('modo de 2 botões mostra só Errei e Acertei, e a tecla 2 acerta', async (
 })
 
 test('modo de 4 botões mostra os quatro', async () => {
-  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 4 })
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 4, alwaysShowComment: false, alwaysShowLink: false })
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
   for (const name of ['De novo', 'Difícil', 'Bom', 'Fácil']) expect(await screen.findByRole('button', { name })).toBeInTheDocument()
@@ -147,5 +147,32 @@ describe('ações rápidas no estudo', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar card' })).toBeNull())
     expect(await screen.findByText(/depressão maior/)).toBeInTheDocument()
     expect((await db.notes.get('n-1'))!.fields[0]).toContain('depressão maior')
+  })
+})
+
+describe('comentário e link da questão no verso', () => {
+  beforeEach(async () => {
+    await db.notes.update('n-1', { comment: 'cai muito', link: 'app.medway.com.br/exam/1?question=2' })
+  })
+
+  test('por padrão ficam recolhidos e abrem com um toque', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+    expect(screen.queryByText('cai muito')).toBeNull()
+    expect(screen.queryByRole('link', { name: /Abrir questão/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Comentário' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Link da questão' }))
+    expect(screen.getByText('cai muito')).toBeInTheDocument()
+    const a = screen.getByRole('link', { name: /Abrir questão/ })
+    expect(a).toHaveAttribute('href', 'https://app.medway.com.br/exam/1?question=2')
+    expect(a).toHaveAttribute('target', '_blank')
+  })
+
+  test('com "sempre aberto" nos Ajustes, já aparecem no verso', async () => {
+    saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2, alwaysShowComment: true, alwaysShowLink: true })
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+    expect(await screen.findByText('cai muito')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Abrir questão/ })).toBeInTheDocument()
   })
 })

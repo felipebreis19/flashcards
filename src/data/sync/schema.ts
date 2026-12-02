@@ -16,7 +16,7 @@ export const SYNC_TABLES: SyncTable[] = ['notetypes', 'decks', 'deckConfigs', 'n
 
 const FIELDS: { [T in SyncTable]: (keyof SyncTypes[T])[] } = {
   notetypes: ['id', 'name', 'kind', 'fieldNames', 'templates', 'css', 'extraFieldIndex'],
-  notes: ['id', 'notetypeId', 'fields', 'tags', 'claudeSeal', 'comment', 'mtime'],
+  notes: ['id', 'notetypeId', 'fields', 'tags', 'claudeSeal', 'comment', 'mtime', 'link'],
   cards: ['id', 'noteId', 'ord', 'deckId', 'state', 'suspended', 'buried', 'dueDay', 'dueAt', 'newPosition', 'ivl', 'ease', 'reps', 'lapses',
     'stepIndex', 'flag', 'mtime', 'stability', 'difficulty', 'lastReview'],
   decks: ['id', 'name', 'configId'],
@@ -48,7 +48,7 @@ export function fromRow<T extends SyncTable>(t: T, row: Row): SyncTypes[T] {
   for (const f of FIELDS[t]) {
     const v = row[snake(f as string)]
     // campos opcionais ausentes voltam como ausentes, não como null
-    if (v === null && f === 'extraFieldIndex') continue
+    if (v === null && (f === 'extraFieldIndex' || f === 'link')) continue
     obj[f as string] = v === undefined ? null : v
   }
   return obj as unknown as SyncTypes[T]

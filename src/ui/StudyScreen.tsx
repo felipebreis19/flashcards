@@ -12,6 +12,7 @@ import { saveNote, updateCards } from '../data/browse'
 import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
 import { NoteEditor, TagEditor } from './NoteEditor'
 import { StarMark } from './StarMark'
+import { linkHost, safeLink } from '../core/link'
 import './browse.css'
 
 const AREAS = ['GO', 'CIR', 'CM', 'PED', 'PREV']
@@ -34,7 +35,8 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [note, setNote] = useState<Note | undefined>()
   const [html, setHtml] = useState('')
   const [revealed, setRevealed] = useState(false)
-  const [showComment, setShowComment] = useState(false)
+  const [showComment, setShowComment] = useState(settings.alwaysShowComment)
+  const [showLink, setShowLink] = useState(settings.alwaysShowLink)
   const [loading, setLoading] = useState(true)
   const shownAt = useRef(Date.now())
   const [sheet, setSheet] = useState<null | 'edit' | 'tags' | 'flag'>(null)
@@ -66,7 +68,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     if (s?.current && s.current.id === prevId) {
       await load(revealedRef.current ? 'back' : 'front')
     } else {
-      setRevealed(false); setShowComment(false)
+      setRevealed(false); setShowComment(settings.alwaysShowComment); setShowLink(settings.alwaysShowLink)
       await load('front')
     }
     force((x) => x + 1)
@@ -148,7 +150,8 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     if (!s?.current || !revealed) return
     await s.answer(ease, Date.now() - shownAt.current)
     setRevealed(false)
-    setShowComment(false)
+    setShowComment(settings.alwaysShowComment)
+    setShowLink(settings.alwaysShowLink)
     await load('front')
     force((x) => x + 1)
   }, [revealed, load])
@@ -185,6 +188,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const pct = Math.round((s.doneInSession / Math.max(1, s.doneInSession + remaining)) * 100)
   const hot = note?.tags.some((t) => t.toLowerCase() === 'iamspe::alta')
   const flag = s.current.flag
+  const link = safeLink(note?.link)
 
   return (
     <div className="study">
@@ -233,11 +237,19 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
           </span>
         </div>
         <div className="card-body" dangerouslySetInnerHTML={{ __html: html }} />
-        {revealed && note?.comment && (
-          <>
-            <button className="comment-toggle" onClick={() => setShowComment((v) => !v)} aria-expanded={showComment}>Comentário</button>
-            {showComment && <div className="comment" dangerouslySetInnerHTML={{ __html: note.comment }} />}
-          </>
+        {revealed && (note?.comment.trim() || link) && (
+          <div className="extras">
+            <div className="extras-toggles">
+              {note?.comment.trim() && <button className="comment-toggle" onClick={() => setShowComment((v) => !v)} aria-expanded={showComment}>Comentário</button>}
+              {link && <button className="comment-toggle" onClick={() => setShowLink((v) => !v)} aria-expanded={showLink}>Link da questão</button>}
+            </div>
+            {showComment && note?.comment.trim() && <div className="comment" dangerouslySetInnerHTML={{ __html: note.comment }} />}
+            {showLink && link && (
+              <a className="q-link" href={link} target="_blank" rel="noopener noreferrer">
+                Abrir questão <span aria-hidden="true">↗</span><span className="q-host">{linkHost(link)}</span>
+              </a>
+            )}
+          </div>
         )}
       </div>
       {!revealed

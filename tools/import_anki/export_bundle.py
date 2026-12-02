@@ -2,9 +2,11 @@
 
 Uso: python export_bundle.py <collection.anki2> <collection.media/> <saida.zip>
 """
+import html
 import json
 import math
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -18,6 +20,21 @@ REVLOG_KIND = {0: "learn", 1: "review", 2: "relearn", 3: "filtered", 4: "manual"
 IO_FIELDS = ["Oclusão", "Imagem", "Cabeçalho", "Verso Extra", "Comentário"]
 IO_FIELDS_EN = ["Occlusion", "Image", "Header", "Back Extra", "Comments"]
 COMMENT_NAMES = {"comentario", "comentário", "comments"}
+LINK_NAMES = {"link", "links", "url", "questão", "questao", "link da questão", "link da questao", "fonte"}
+URL_RE = re.compile(r"https?://[^\s\"'<>]+")
+
+
+def find_link(raw, link_idx):
+    """Link da questão: campo próprio (Link/Questão/Fonte) ou o primeiro link da Medway em qualquer campo."""
+    if link_idx is not None and link_idx < len(raw):
+        m = URL_RE.search(raw[link_idx])
+        if m:
+            return html.unescape(m.group(0))
+    for f in raw:
+        for m in URL_RE.finditer(f):
+            if "medway.com.br" in m.group(0):
+                return html.unescape(m.group(0))
+    return ""
 FSRS6_DEFAULT = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614,
                  0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542]
 DESIRED_RETENTION = 0.9
@@ -97,7 +114,8 @@ def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | Non
             names = [f["name"] for f in nt["flds"]]
             new_names = [names[i] if i >= 0 else "" for i in order]
             comment_idx = next((i for i, n in enumerate(names) if n.lower() in COMMENT_NAMES), None)
-            nt_info[nt["id"]] = (order, comment_idx)
+            link_idx = next((i for i, n in enumerate(names) if n.lower() in LINK_NAMES), None)
+            nt_info[nt["id"]] = (order, comment_idx, link_idx)
             entry = {"id": str(nt["id"]), "name": nt["name"], "kind": kind, "fieldNames": new_names,
                      "templates": [{"name": t["name"], "front": t["qfmt"], "back": t["afmt"]} for t in nt["tmpls"]], "css": nt["css"]}
             if extra is not None:
@@ -107,12 +125,12 @@ def export_bundle(col_path: str, media_dir: str, out_zip: str, now_ms: int | Non
         notes = []
         for nid, mid, flds, tags, mod in col.db.all("select id, mid, flds, tags, mod from notes"):
             raw = flds.split("\x1f")
-            order, comment_idx = nt_info[mid]
+            order, comment_idx, link_idx = nt_info[mid]
             tag_list = tags.split()
             notes.append({"id": str(nid), "notetypeId": str(mid), "fields": [raw[i] if 0 <= i < len(raw) else "" for i in order],
                           "tags": tag_list, "claudeSeal": any(t.lower() == "claude" for t in tag_list),
                           "comment": raw[comment_idx].strip() if comment_idx is not None and comment_idx < len(raw) else "",
-                          "mtime": mod * 1000})
+                          "mtime": mod * 1000, "link": find_link(raw, link_idx)})
 
         dyn_ids = {d["id"] for d in col.decks.all() if d.get("dyn")}
         deck_conf_ids = {}

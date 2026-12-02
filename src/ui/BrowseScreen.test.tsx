@@ -167,3 +167,14 @@ test('troca de coluna respeita o limite', async () => {
   expect(toggleColumn(['question'], 'question', 2)).toEqual(['question'])
   expect(toggleColumn(['question', 'due'], 'answer', 99)).toEqual(['question', 'answer', 'due'])
 })
+
+test('link da questão: colar no editor grava e vira coluna', async () => {
+  localStorage.clear()
+  render(<BrowseScreen onBack={() => {}} />)
+  await userEvent.click(await screen.findByText('Baby blues'))
+  const input = screen.getByLabelText('Link da questão')
+  await userEvent.type(input, 'https://app.medway.com.br/exam/5985844/questions?question=345492')
+  fireEvent.blur(input)
+  await waitFor(async () => expect((await db.notes.get('n-b'))!.link).toBe('https://app.medway.com.br/exam/5985844/questions?question=345492'))
+  expect(screen.getByRole('link', { name: 'Abrir ↗' })).toBeInTheDocument()
+})

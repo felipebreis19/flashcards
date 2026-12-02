@@ -22,6 +22,10 @@
 .fc-io-mask { position: absolute; background: #E8D9C3; border: 1px solid var(--chip-border); border-radius: 3px; }
 .fc-io-mask.active { background: var(--acc); border-color: var(--acc); }
 .fc-io-header { margin-bottom: 10px; }
+.extras { display: flex; flex-direction: column; gap: 10px; }
+.extras-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.q-link { display: inline-flex; align-items: baseline; gap: 6px; align-self: flex-start; color: var(--acc); font-size: 15px; text-decoration: none; border-bottom: 1px solid var(--chip-border); padding-bottom: 1px; }
+.q-link .q-host { color: var(--mute); font-size: 13px; margin-left: 4px; }
 .comment-toggle { align-self: flex-start; background: none; border: 1px solid var(--line); color: var(--mute); border-radius: 99px; padding: 4px 12px; font-size: 13px; }
 .comment { font-size: 15px; color: var(--ink); background: var(--bg); border-radius: var(--r-sm); padding: 10px 12px; }
 .show-answer { background: var(--btn); color: var(--btn-ink); border: none; padding: 16px 20px; border-radius: var(--r-lg); font-size: 17px; font-style: italic; font-weight: 500; letter-spacing: .015em;

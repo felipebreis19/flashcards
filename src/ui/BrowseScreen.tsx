@@ -9,6 +9,7 @@ import {
 } from '../core/search'
 import { COLUMNS, DEFAULTS, MAX_COLUMNS, toggleColumn, type Layout, loadColumns, loadSearchIn, saveColumns, saveSearchIn, type ColumnId } from './browseColumns'
 import { NoteEditor } from './NoteEditor'
+import { linkHost, safeLink } from '../core/link'
 import { StarMark } from './StarMark'
 import type { Card, Note } from '../core/model'
 
@@ -215,6 +216,7 @@ export function BrowseScreen({ onBack, version = 0 }: { onBack: () => void; vers
           case 'question': v.question = sortField(n, nt); break
           case 'answer': v.answer = answerText(c, n, nt); break
           case 'comment': v.comment = plainText(n.comment); break
+          case 'link': v.link = n.link ? linkHost(safeLink(n.link)) || n.link : ''; break
           case 'tags': v.tags = n.tags.map((t) => t.split('::').pop()!.replace(/_/g, ' ')).join(', '); break
           case 'type': v.type = cardTypeName(c, nt); break
           case 'due': v.due = dueLabel(c); break

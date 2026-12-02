@@ -15,7 +15,7 @@ from pathlib import Path
 # Mesma ordem e nomes de src/data/sync/schema.ts (o teste confere).
 FIELDS = {
     "notetypes": ["id", "name", "kind", "fieldNames", "templates", "css", "extraFieldIndex"],
-    "notes": ["id", "notetypeId", "fields", "tags", "claudeSeal", "comment", "mtime"],
+    "notes": ["id", "notetypeId", "fields", "tags", "claudeSeal", "comment", "mtime", "link"],
     "cards": ["id", "noteId", "ord", "deckId", "state", "suspended", "buried", "dueDay", "dueAt", "newPosition", "ivl", "ease",
               "reps", "lapses", "stepIndex", "flag", "mtime", "stability", "difficulty", "lastReview"],
     "decks": ["id", "name", "configId"],

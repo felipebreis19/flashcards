@@ -24,7 +24,7 @@ def collection(tmp_path):
 
     basic = col.models.by_name("Basic")
     n2 = col.new_note(basic)
-    n2["Front"], n2["Back"] = "P?", "R."
+    n2["Front"], n2["Back"] = "P?", 'R. <a href="https://app.medway.com.br/exam/59/questions?a=1&amp;question=34">questão</a>'
     col.add_note(n2, deck_go)
     c2 = n2.cards()[0]
     c2.type = c2.queue = 2
@@ -84,6 +84,8 @@ def test_export_converte_selo_filtrado_e_midia(collection, tmp_path):
     nt = next(t for t in data["notetypes"] if t["name"] == "Cloze")
     assert nt["kind"] == "cloze"
     assert data["deckConfigs"][0]["learnSteps"] == [1, 10]
+    assert notes["P?"]["link"] == "https://app.medway.com.br/exam/59/questions?a=1&question=34"
+    assert cloze["link"] == ""
 
 
 def test_verify_ok(collection, tmp_path):
