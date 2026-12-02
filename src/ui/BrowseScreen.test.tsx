@@ -144,3 +144,26 @@ test('cores fixas do tema e as 4 últimas cores do espectro', async () => {
   expect(screen.getAllByRole('button', { name: /^Cor recente/ })).toHaveLength(4)
   expect(screen.getByLabelText('Escolher outra cor', { selector: 'input' })).toBeInTheDocument()
 })
+
+test('no celular escolho as 2 colunas: trocar Tipo por Resposta', async () => {
+  localStorage.clear()
+  const w = window as unknown as { matchMedia?: unknown }
+  const before = w.matchMedia
+  w.matchMedia = (q: string) => ({ matches: q.includes('759'), media: q, addEventListener() {}, removeEventListener() {} })
+  try {
+    render(<BrowseScreen onBack={() => {}} />)
+    await screen.findByText('2 cards')
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.replace(/ [▴▾]$/, ''))).toEqual(['Pergunta', 'A revisar'])
+    await userEvent.click(screen.getByRole('button', { name: 'Colunas' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Resposta' }))
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.replace(/ [▴▾]$/, ''))).toEqual(['Pergunta', 'Resposta'])
+    expect(JSON.parse(localStorage.getItem('fc.browseColumns') ?? 'null')).toBeNull()
+  } finally { w.matchMedia = before }
+})
+
+test('troca de coluna respeita o limite', async () => {
+  const { toggleColumn } = await import('./browseColumns')
+  expect(toggleColumn(['question', 'due'], 'comment', 2)).toEqual(['question', 'comment'])
+  expect(toggleColumn(['question'], 'question', 2)).toEqual(['question'])
+  expect(toggleColumn(['question', 'due'], 'answer', 99)).toEqual(['question', 'answer', 'due'])
+})

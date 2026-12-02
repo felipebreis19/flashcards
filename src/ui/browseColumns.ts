@@ -3,6 +3,13 @@ export type ColumnId = 'question' | 'answer' | 'comment' | 'tags' | 'type' | 'du
 
 export interface ColumnDef { id: ColumnId; label: string; width: string; numeric?: boolean }
 
+/** Liga ou desliga uma coluna, mantendo a ordem padrão; no limite, a nova entra no lugar da última. */
+export function toggleColumn(cols: ColumnId[], id: ColumnId, max: number): ColumnId[] {
+  if (cols.includes(id)) return cols.length > 1 ? cols.filter((x) => x !== id) : cols
+  const base = cols.length >= max ? cols.slice(0, max - 1) : cols
+  return COLUMNS.map((c) => c.id).filter((x) => x === id || base.includes(x))
+}
+
 /** Todas as colunas possíveis, na ordem em que aparecem. */
 export const COLUMNS: ColumnDef[] = [
   { id: 'question', label: 'Pergunta', width: 'minmax(0, 1fr)' },
@@ -17,22 +24,26 @@ export const COLUMNS: ColumnDef[] = [
   { id: 'lapses', label: 'Esquecimentos', width: '60px', numeric: true },
 ]
 
-const KEY = 'fc.browseColumns'
-export const DEFAULT_COLUMNS: ColumnId[] = ['question', 'type', 'due', 'deck']
+export type Layout = 'wide' | 'narrow'
+const KEY: Record<Layout, string> = { wide: 'fc.browseColumns', narrow: 'fc.browseColumnsCelular' }
+export const DEFAULTS: Record<Layout, ColumnId[]> = { wide: ['question', 'type', 'due', 'deck'], narrow: ['question', 'due'] }
+export const DEFAULT_COLUMNS = DEFAULTS.wide
+/** No celular cabem no máximo 2 colunas. */
+export const MAX_COLUMNS: Record<Layout, number> = { wide: 99, narrow: 2 }
 
-export function loadColumns(): ColumnId[] {
+export function loadColumns(layout: Layout = 'wide'): ColumnId[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as unknown
+    const raw = JSON.parse(localStorage.getItem(KEY[layout]) ?? 'null') as unknown
     if (Array.isArray(raw)) {
       const ok = COLUMNS.map((c) => c.id).filter((id) => raw.includes(id))
-      if (ok.length) return ok
+      if (ok.length) return ok.slice(0, MAX_COLUMNS[layout])
     }
   } catch { /* valor inválido */ }
-  return [...DEFAULT_COLUMNS]
+  return [...DEFAULTS[layout]]
 }
 
-export function saveColumns(cols: ColumnId[]): void {
-  try { localStorage.setItem(KEY, JSON.stringify(cols)) } catch { /* storage indisponível */ }
+export function saveColumns(cols: ColumnId[], layout: Layout = 'wide'): void {
+  try { localStorage.setItem(KEY[layout], JSON.stringify(cols)) } catch { /* storage indisponível */ }
 }
 
 const COLLAPSED_KEY = 'fc.browseCollapsed'

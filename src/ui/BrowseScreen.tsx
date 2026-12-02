@@ -10,7 +10,7 @@ import {
   type Collection, type Filters, type StateFilter,
 } from '../core/search'
 import { FieldEditor, FormatBar } from './FieldEditor'
-import { COLUMNS, DEFAULT_COLUMNS, loadCollapsed, loadColumns, loadSearchIn, saveCollapsed, saveColumns, saveSearchIn, type ColumnId } from './browseColumns'
+import { COLUMNS, DEFAULTS, MAX_COLUMNS, toggleColumn, type Layout, loadCollapsed, loadColumns, loadSearchIn, saveCollapsed, saveColumns, saveSearchIn, type ColumnId } from './browseColumns'
 import { RobotSeal } from './RobotSeal'
 import type { Card, Flag, Note } from '../core/model'
 
@@ -86,24 +86,26 @@ function Sidebar({ col, filters, set }: { col: Collection; filters: Filters; set
 
 interface Row { card: Card; v: Partial<Record<ColumnId, string>>; dueKey: number }
 
-function ColumnPicker({ cols, setCols }: { cols: ColumnId[]; setCols: (c: ColumnId[]) => void }) {
+function ColumnPicker({ cols, setCols, layout }: { cols: ColumnId[]; setCols: (c: ColumnId[]) => void; layout: Layout }) {
   const [open, setOpen] = useState(false)
+  const max = MAX_COLUMNS[layout]
   return (
     <span className="col-picker">
       <button className="pill-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>Colunas</button>
       {open && (
         <div className="col-menu" role="group" aria-label="Escolher colunas">
+          {layout === 'narrow' && <span className="mute">No celular: até {max} colunas</span>}
           {COLUMNS.map((c) => {
             const on = cols.includes(c.id)
             return (
               <label key={c.id} className="check">
                 <input type="checkbox" checked={on} disabled={on && cols.length === 1}
-                  onChange={() => setCols(on ? cols.filter((x) => x !== c.id) : COLUMNS.map((x) => x.id).filter((id) => id === c.id || cols.includes(id)))} />
+                  onChange={() => setCols(toggleColumn(cols, c.id, max))} />
                 {c.label}
               </label>
             )
           })}
-          <button className="pill-btn" onClick={() => setCols([...DEFAULT_COLUMNS])}>Padrão</button>
+          <button className="pill-btn" onClick={() => setCols([...DEFAULTS[layout]])}>Padrão</button>
         </div>
       )}
     </span>
@@ -320,14 +322,30 @@ function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onBack }: 
 
 /* ---------- tela ---------- */
 
+const NARROW = '(max-width: 759px)'
+/** Celular (uma coluna por vez) ou tela larga: cada um guarda a sua escolha de colunas. */
+function useLayout(): Layout {
+  const [q] = useState(() => (typeof matchMedia === 'function' ? matchMedia(NARROW) : null))
+  const [narrow, setNarrow] = useState(!!q?.matches)
+  useEffect(() => {
+    if (!q) return
+    const on = () => setNarrow(q.matches)
+    q.addEventListener?.('change', on)
+    return () => q.removeEventListener?.('change', on)
+  }, [q])
+  return narrow ? 'narrow' : 'wide'
+}
+
 export function BrowseScreen({ onBack, version = 0 }: { onBack: () => void; version?: number }) {
   const [col, setCol] = useState<Collection | null>(null)
   const [query, setQuery] = useState('')
   const [q, setQ] = useState('')
   const [filters, setFilters] = useState<Filters>({})
   const [sort, setSort] = useState<{ col: ColumnId; asc: boolean }>({ col: 'question', asc: true })
-  const [cols, setColsState] = useState<ColumnId[]>(loadColumns)
-  const setCols = (c: ColumnId[]) => { setColsState(c); saveColumns(c) }
+  const layout = useLayout()
+  const [colsBy, setColsBy] = useState<Record<Layout, ColumnId[]>>(() => ({ wide: loadColumns('wide'), narrow: loadColumns('narrow') }))
+  const cols = colsBy[layout]
+  const setCols = (c: ColumnId[]) => { setColsBy((m) => ({ ...m, [layout]: c })); saveColumns(c, layout) }
   const [selected, setSelected] = useState<string | null>(null)
   const [pane, setPane] = useState<'list' | 'editor' | 'filters'>('list')
   const [where, setWhereState] = useState<SearchIn>(loadSearchIn)
@@ -409,7 +427,7 @@ export function BrowseScreen({ onBack, version = 0 }: { onBack: () => void; vers
         <button className="pill-btn filters-btn" onClick={() => setPane(pane === 'filters' ? 'list' : 'filters')} aria-expanded={pane === 'filters'}>
           Filtros{chips.length ? ` (${chips.length})` : ''}
         </button>
-        <ColumnPicker cols={cols} setCols={setCols} />
+        <ColumnPicker key={layout} cols={cols} setCols={setCols} layout={layout} />
         <span className="count">{col ? `${rows.length} ${rows.length === 1 ? 'card' : 'cards'}` : ''}</span>
       </header>
       <div className="search-in" role="group" aria-label="Procurar em">
