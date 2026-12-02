@@ -22,7 +22,7 @@ export interface SyncEngine {
 
 interface Options { db: FcDb; remote: Remote; clock?: () => number; batchSize?: number; pageSize?: number }
 
-const CURSOR = 'syncCursor', USER = 'syncUserId', LAST = 'lastSyncAt'
+const CURSOR = 'syncCursor', USER = 'syncUserId', LAST = 'lastSyncAt', MISSING = 'mediaMissing'
 /** releitura de segurança: linhas gravadas por transações que terminaram fora de ordem */
 const OVERLAP_MS = 30_000
 
@@ -61,10 +61,7 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
         const name = String(r.row.id)
         const has = await db.media.get(name)
         if (r.deleted) { if (has) { await db.media.delete(name); received++ } continue }
-        if (has) continue
-        const data = await remote.downloadMedia(name)
-        await db.media.put({ name, data, type: String(r.row.type ?? 'application/octet-stream') })
-        received++
+        if (!has) await fetchMedia(name, String(r.row.type ?? 'application/octet-stream'))
       }
       return
     }
@@ -103,6 +100,29 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
     })
   }
 
+  /** Baixa uma imagem; se falhar, anota para tentar de novo e segue (uma imagem quebrada não trava nada). */
+  async function fetchMedia(name: string, type: string) {
+    const missing = ((await db.meta.get(MISSING))?.value ?? {}) as Record<string, string>
+    try {
+      const data = await remote.downloadMedia(name)
+      await db.media.put({ name, data, type })
+      received++
+      if (name in missing) { delete missing[name]; await db.meta.put({ key: MISSING, value: missing }) }
+    } catch (e) {
+      if (e instanceof RemoteAuthError) throw e
+      missing[name] = type
+      await db.meta.put({ key: MISSING, value: missing })
+    }
+  }
+
+  async function retryMissingMedia() {
+    const missing = ((await db.meta.get(MISSING))?.value ?? {}) as Record<string, string>
+    for (const [name, type] of Object.entries(missing)) {
+      if (await db.media.get(name)) continue
+      await fetchMedia(name, type)
+    }
+  }
+
   async function pullAll() {
     const cursors = ((await db.meta.get(CURSOR))?.value ?? {}) as Record<string, string>
     for (const t of SYNC_TABLES) {
@@ -113,15 +133,17 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
         if (!page.length) break
         await applyPage(t, page)
         const last = page[page.length - 1].updatedAt
-        if (!max || last > max) max = last
+        if (!max || last > max) {
+          // salva a cada página: uma queda no meio do download não recomeça do zero
+          max = last
+          cursors[t] = max
+          await db.meta.put({ key: CURSOR, value: { ...cursors } })
+        }
         if (page.length < pageSize) break
         since = last
       }
-      if (max) {
-        cursors[t] = max
-        await db.meta.put({ key: CURSOR, value: { ...cursors } })
-      }
     }
+    await retryMissingMedia()
   }
 
   async function pushAll() {
@@ -160,7 +182,7 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
 
   async function run(): Promise<SyncStatus> {
     const lastSyncAt = (await db.meta.get(LAST))?.value as number | undefined
-    emit({ pending: await db.outbox.count(), lastSyncAt: lastSyncAt ?? status.lastSyncAt, progress: undefined, message: undefined })
+    emit({ pending: await db.outbox.count(), lastSyncAt: lastSyncAt ?? status.lastSyncAt, progress: undefined, message: undefined, received: 0 })
     let session: { userId: string } | null
     try {
       session = await remote.session()
@@ -176,15 +198,21 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
     await db.meta.put({ key: USER, value: session.userId })
     emit({ state: 'syncing' })
     received = 0
+    const classify = (e: unknown): SyncState => (e instanceof RemoteAuthError ? 'needs-login' : isNetworkError(e) ? 'offline' : 'error')
     try {
-      await pullAll()
+      // um erro ao baixar não pode travar o envio: o servidor resolve conflitos sozinho (trigger)
+      let pullError: unknown = null
+      try { await pullAll() } catch (e) {
+        if (e instanceof RemoteAuthError || isNetworkError(e)) throw e
+        pullError = e
+      }
       await pushAll()
+      if (pullError) throw pullError
       const now = clock()
       await db.meta.put({ key: LAST, value: now })
       emit({ state: 'synced', lastSyncAt: now, pending: await db.outbox.count(), progress: undefined, received })
     } catch (e) {
-      const state: SyncState = e instanceof RemoteAuthError ? 'needs-login' : isNetworkError(e) ? 'offline' : 'error'
-      emit({ state, pending: await db.outbox.count(), progress: undefined, received, message: e instanceof Error ? e.message : String(e) })
+      emit({ state: classify(e), pending: await db.outbox.count(), progress: undefined, received, message: e instanceof Error ? e.message : String(e) })
     }
     return status
   }

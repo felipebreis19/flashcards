@@ -34,8 +34,9 @@ export async function importBundle(file: Blob, onProgress?: (p: number) => void)
     media.push({ name, data: await f.async('arraybuffer'), type: mimeFor(name) })
     onProgress?.((i + 1) / (mediaEntries.length + 1))
   }
-  // Substitui a coleção, mas preserva a fila, o histórico e o cursor da sincronização:
-  // tudo o que veio entra na fila, e o que sumiu do pacote é enfileirado como exclusão.
+  // Substitui a coleção neste aparelho e enfileira tudo o que veio. Exclusões não são enviadas
+  // (revisões e cards feitos em outros aparelhos não podem sumir por causa de um pacote antigo),
+  // e o cursor é zerado para a próxima sincronização reler a nuvem e decidir pelo mtime.
   const collection = [db.notetypes, db.notes, db.cards, db.decks, db.deckConfigs, db.revlog, db.media]
   await db.transaction('rw', [...collection, db.outbox, db.meta], async () => {
     const incoming = { notetypes: bundle.notetypes, notes: bundle.notes, cards: bundle.cards, decks: bundle.decks, deckConfigs: bundle.deckConfigs, revlog: bundle.revlog }
@@ -45,14 +46,14 @@ export async function importBundle(file: Blob, onProgress?: (p: number) => void)
       await putInTx(name, rows as never[])
       const gone = old.filter((k) => !keep.has(k))
       await db.table(name).bulkDelete(gone)
-      await enqueue(name, gone)
     }
     const keepMedia = new Set(media.map((m) => m.name))
     const oldMedia = (await db.media.toCollection().primaryKeys()) as string[]
     const goneMedia = oldMedia.filter((k) => !keepMedia.has(k))
     await db.media.bulkDelete(goneMedia)
     await db.media.bulkPut(media)
-    await enqueue('media', [...media.map((m) => m.name), ...goneMedia])
+    await enqueue('media', media.map((m) => m.name))
+    await db.meta.delete('syncCursor')
     await db.meta.put({ key: 'rolloverHour', value: bundle.rolloverHour })
     await db.meta.put({ key: 'importedAt', value: Date.now() })
   })

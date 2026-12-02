@@ -39,11 +39,13 @@ test('importar enfileira a coleção inteira, imagens incluídas', async () => {
   expect(q).toEqual(['cards:a', 'deckConfigs:cfg', 'decks:cm', 'decks:go', 'decks:root', 'media:exame 1%.png', 'notes:n-a', 'notetypes:basic'])
 })
 
-test('reimportar mantém o cursor da sincronização e enfileira a exclusão do que sumiu', async () => {
+
+test('reimportar zera o cursor (relê a nuvem) e não espalha exclusões para os outros aparelhos', async () => {
   await db.notes.put(note('antiga'))
+  await db.revlog.put({ id: 9, cardId: 'x', ease: 3, ivl: 1, lastIvl: 0, ease_factor: 2500, timeMs: 1, kind: 'review' })
   await db.meta.put({ key: 'syncCursor', value: { notes: '2026-12-02T00:00:00Z' } })
   await importBundle(await makeZip())
-  expect((await db.meta.get('syncCursor'))?.value).toEqual({ notes: '2026-12-02T00:00:00Z' })
-  expect(await db.outbox.where('[table+key]').equals(['notes', 'antiga']).count()).toBe(1)
-  expect(await db.notes.get('antiga')).toBeUndefined()
+  expect(await db.meta.get('syncCursor')).toBeUndefined()
+  expect(await db.outbox.where('[table+key]').equals(['notes', 'antiga']).count()).toBe(0)
+  expect(await db.outbox.where('[table+key]').equals(['revlog', 9]).count()).toBe(0)
 })

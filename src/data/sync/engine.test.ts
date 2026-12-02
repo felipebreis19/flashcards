@@ -178,3 +178,62 @@ test('o status informa quantas linhas chegaram de outros aparelhos', async () =>
   expect((await eb.sync()).received).toBe(8)
   expect((await eb.sync()).received).toBe(0)
 })
+
+test('uma imagem que não baixa não trava o envio das revisões', async () => {
+  const remote = new MemoryRemote()
+  const A = device(), B = device()
+  await writeMedia(A, { name: 'quebrada.png', data: new Uint8Array([1]).buffer, type: 'image/png' })
+  await createSyncEngine({ db: A, remote }).sync()
+  remote.files.delete('quebrada.png')
+  await write(B, 'revlog', [rev(77, 'a')])
+  const st = await createSyncEngine({ db: B, remote }).sync()
+  expect(remote.rows('revlog')).toHaveLength(1)
+  expect(st.pending).toBe(0)
+  expect(await B.media.get('quebrada.png')).toBeUndefined()
+  remote.files.set('quebrada.png', new Uint8Array([1]).buffer)
+  await createSyncEngine({ db: B, remote }).sync()
+  expect(await B.media.get('quebrada.png')).toBeTruthy()
+})
+
+test('erro no download não impede o envio da fila', async () => {
+  const remote = new MemoryRemote()
+  const A = device()
+  await write(A, 'notes', [note('n1')])
+  remote.pull = async () => { throw new Error('500 do servidor') }
+  const st = await createSyncEngine({ db: A, remote }).sync()
+  expect(remote.rows('notes')).toHaveLength(1)
+  expect(st.state).toBe('error')
+  expect(st.pending).toBe(0)
+})
+
+test('o cursor avança a cada página: queda no meio do download não recomeça do zero', async () => {
+  const remote = new MemoryRemote()
+  const A = device(), B = device()
+  await write(A, 'revlog', Array.from({ length: 5 }, (_, i) => rev(100 + i, 'a')))
+  await createSyncEngine({ db: A, remote }).sync()
+  const pull = remote.pull.bind(remote)
+  let calls = 0
+  remote.pull = async (t, after, limit) => {
+    if (t === 'revlog' && ++calls === 3) throw new TypeError('Failed to fetch')
+    return pull(t, after, limit)
+  }
+  await createSyncEngine({ db: B, remote, pageSize: 2 }).sync()
+  const seen: (string | null)[] = []
+  remote.pull = async (t, after, limit) => { if (t === 'revlog') seen.push(after); return pull(t, after, limit) }
+  await createSyncEngine({ db: B, remote, pageSize: 2 }).sync()
+  expect(seen[0]).not.toBeNull()
+  expect(await B.revlog.count()).toBe(5)
+})
+
+test('"received" volta a zero quando começa uma nova sincronização', async () => {
+  const remote = new MemoryRemote()
+  const A = device(), B = device()
+  await seedCollection(A)
+  await createSyncEngine({ db: A, remote }).sync()
+  const eb = createSyncEngine({ db: B, remote })
+  await eb.sync()
+  const states: (number | undefined)[] = []
+  eb.subscribe((s) => states.push(s.received))
+  await eb.sync()
+  expect(states.every((r) => !r)).toBe(true)
+})
