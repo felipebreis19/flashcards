@@ -83,3 +83,13 @@ test('revlog de card em aprendizado não se confunde com card novo (lastIvl nega
   const second = answerCard(first.card, 1, cfg, now + 600_000, opts)
   expect(second.log.lastIvl).toBeLessThan(0)
 })
+
+test('revisão feita às 22h conta como do dia anterior (virada às 4h, não meia-noite UTC)', () => {
+  const at = (iso: string) => new Date(iso).getTime()
+  const answerAt = at('2026-12-02T10:00:00-03:00')
+  const base = (last: number) => card('x', { state: 'review', ivl: 1, stability: 1.5, difficulty: 5, dueDay: studyDay(answerAt), lastReview: last, newPosition: null, reps: 3 })
+  const tarde = answerCard(base(at('2026-12-01T18:00:00-03:00')), 3, cfg, answerAt, opts).card
+  const noite = answerCard(base(at('2026-12-01T22:00:00-03:00')), 3, cfg, answerAt, opts).card
+  expect(noite.ivl).toBe(tarde.ivl)
+  expect(noite.stability).toBeCloseTo(tarde.stability!, 1)
+})

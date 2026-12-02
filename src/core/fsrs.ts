@@ -30,7 +30,16 @@ function dayStart(day: number, now: number, rolloverHour = 4): number {
   return day * DAY + rolloverHour * 3_600_000 + offsetMin * 60_000
 }
 
+/**
+ * O ts-fsrs conta dias pela data UTC. Deslocamos os instantes para que a data UTC de cada um
+ * seja exatamente o nosso dia de estudo (fuso local + virada às 4h).
+ */
+function shiftFor(now: number, rolloverHour = 4): number {
+  return new Date(now).getTimezoneOffset() * 60_000 + rolloverHour * 3_600_000
+}
+
 function toFsrs(card: Card, cfg: DeckConfig, now: number): FsrsCard {
+  const shift = shiftFor(now)
   const w = cfg.fsrsParams?.length === 21 ? cfg.fsrsParams : DEFAULT_FSRS_PARAMS
   const isNew = card.state === 'new'
   const stability = card.stability ?? (card.state === 'review' ? Math.max(card.ivl, 0.1) : w[2])
@@ -38,17 +47,18 @@ function toFsrs(card: Card, cfg: DeckConfig, now: number): FsrsCard {
   const due = card.state === 'review' && card.dueDay !== null ? dayStart(card.dueDay, now) : card.dueAt ?? now
   const lastReview = card.lastReview ?? (card.state === 'review' && card.dueDay !== null ? dayStart(card.dueDay - card.ivl, now) : undefined)
   return {
-    due: new Date(due), stability: isNew ? 0 : stability, difficulty: isNew ? 0 : difficulty,
-    elapsed_days: lastReview ? Math.max(0, Math.round((now - lastReview) / DAY)) : 0,
+    due: new Date(due - shift), stability: isNew ? 0 : stability, difficulty: isNew ? 0 : difficulty,
+    elapsed_days: lastReview ? Math.max(0, studyDay(now) - studyDay(lastReview)) : 0,
     scheduled_days: card.state === 'review' ? card.ivl : 0,
     reps: card.reps, lapses: card.lapses, learning_steps: card.stepIndex,
-    state: TO_FSRS[card.state], last_review: lastReview ? new Date(lastReview) : undefined,
+    state: TO_FSRS[card.state], last_review: lastReview ? new Date(lastReview - shift) : undefined,
   }
 }
 
 export function answerCard(card: Card, ease: Ease, cfg: DeckConfig, now: number, opts: { fuzz?: boolean } = {}): { card: Card; log: RevlogEntry } {
   const f = schedulerFor(cfg, opts.fuzz ?? true)
-  const res = f.next(toFsrs(card, cfg, now), new Date(now), ease as Grade)
+  const shift = shiftFor(now)
+  const res = f.next(toFsrs(card, cfg, now), new Date(now - shift), ease as Grade)
   const r = res.card
   const state = FROM_FSRS[r.state]
   const today = studyDay(now)
@@ -60,7 +70,7 @@ export function answerCard(card: Card, ease: Ease, cfg: DeckConfig, now: number,
     const ivl = Math.max(1, Math.round(r.scheduled_days))
     next.ivl = ivl; next.dueDay = today + ivl; next.dueAt = null
   } else {
-    next.dueAt = r.due.getTime(); next.dueDay = null
+    next.dueAt = r.due.getTime() + shift; next.dueDay = null
   }
   const kind: RevlogEntry['kind'] = card.state === 'review' ? 'review' : card.state === 'relearning' ? 'relearn' : 'learn'
   const log: RevlogEntry = {
