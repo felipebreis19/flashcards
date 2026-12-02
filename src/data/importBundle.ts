@@ -2,6 +2,7 @@ import JSZip from 'jszip'
 import { db } from './db'
 import type { Card, Deck, DeckConfig, Note, Notetype, RevlogEntry } from '../core/model'
 import type { MediaFile } from './db'
+import { enqueue, notifyLocalChange, putInTx } from './sync/outbox'
 
 interface Bundle {
   version: number; exportedAt: number; rolloverHour: number
@@ -33,18 +34,29 @@ export async function importBundle(file: Blob, onProgress?: (p: number) => void)
     media.push({ name, data: await f.async('arraybuffer'), type: mimeFor(name) })
     onProgress?.((i + 1) / (mediaEntries.length + 1))
   }
-  await db.transaction('rw', db.tables, async () => {
-    await Promise.all(db.tables.map((t) => t.clear()))
-    await db.notetypes.bulkPut(bundle.notetypes)
-    await db.notes.bulkPut(bundle.notes)
-    await db.cards.bulkPut(bundle.cards)
-    await db.decks.bulkPut(bundle.decks)
-    await db.deckConfigs.bulkPut(bundle.deckConfigs)
-    await db.revlog.bulkPut(bundle.revlog)
+  // Substitui a coleção, mas preserva a fila, o histórico e o cursor da sincronização:
+  // tudo o que veio entra na fila, e o que sumiu do pacote é enfileirado como exclusão.
+  const collection = [db.notetypes, db.notes, db.cards, db.decks, db.deckConfigs, db.revlog, db.media]
+  await db.transaction('rw', [...collection, db.outbox, db.meta], async () => {
+    const incoming = { notetypes: bundle.notetypes, notes: bundle.notes, cards: bundle.cards, decks: bundle.decks, deckConfigs: bundle.deckConfigs, revlog: bundle.revlog }
+    for (const [name, rows] of Object.entries(incoming) as [keyof typeof incoming, { id: string | number }[]][]) {
+      const keep = new Set(rows.map((r) => r.id))
+      const old = (await db.table(name).toCollection().primaryKeys()) as (string | number)[]
+      await putInTx(name, rows as never[])
+      const gone = old.filter((k) => !keep.has(k))
+      await db.table(name).bulkDelete(gone)
+      await enqueue(name, gone)
+    }
+    const keepMedia = new Set(media.map((m) => m.name))
+    const oldMedia = (await db.media.toCollection().primaryKeys()) as string[]
+    const goneMedia = oldMedia.filter((k) => !keepMedia.has(k))
+    await db.media.bulkDelete(goneMedia)
     await db.media.bulkPut(media)
+    await enqueue('media', [...media.map((m) => m.name), ...goneMedia])
     await db.meta.put({ key: 'rolloverHour', value: bundle.rolloverHour })
     await db.meta.put({ key: 'importedAt', value: Date.now() })
   })
+  notifyLocalChange()
   onProgress?.(1)
   return { cards: bundle.cards.length, notes: bundle.notes.length, media: media.length }
 }

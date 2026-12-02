@@ -32,3 +32,18 @@ test('importar de novo substitui a coleção inteira', async () => {
   await importBundle(await makeZip())
   expect(await db.notes.get('antiga')).toBeUndefined()
 })
+
+test('importar enfileira a coleção inteira, imagens incluídas', async () => {
+  await importBundle(await makeZip())
+  const q = (await db.outbox.toArray()).map((e) => `${e.table}:${e.key}`).sort()
+  expect(q).toEqual(['cards:a', 'deckConfigs:cfg', 'decks:cm', 'decks:go', 'decks:root', 'media:exame 1%.png', 'notes:n-a', 'notetypes:basic'])
+})
+
+test('reimportar mantém o cursor da sincronização e enfileira a exclusão do que sumiu', async () => {
+  await db.notes.put(note('antiga'))
+  await db.meta.put({ key: 'syncCursor', value: { notes: '2026-12-02T00:00:00Z' } })
+  await importBundle(await makeZip())
+  expect((await db.meta.get('syncCursor'))?.value).toEqual({ notes: '2026-12-02T00:00:00Z' })
+  expect(await db.outbox.where('[table+key]').equals(['notes', 'antiga']).count()).toBe(1)
+  expect(await db.notes.get('antiga')).toBeUndefined()
+})

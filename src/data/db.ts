@@ -1,8 +1,15 @@
 import Dexie, { type Table } from 'dexie'
 import type { Card, Deck, DeckConfig, Note, Notetype, RevlogEntry } from '../core/model'
+import type { HistoryEntry, SyncTable } from './sync/schema'
 
 export interface MediaFile { name: string; data: ArrayBuffer; type: string }
 export interface MetaEntry { key: string; value: unknown }
+/** Uma linha alterada no aparelho que ainda não subiu. key = id da linha (nome do arquivo, em media). */
+export interface OutboxEntry {
+  seq?: number; table: SyncTable; key: string | number
+  /** mtime da linha antes da primeira edição pendente (notes/cards): separa conflito de versão anterior */
+  base?: number
+}
 
 export class FcDb extends Dexie {
   notetypes!: Table<Notetype, string>
@@ -13,9 +20,11 @@ export class FcDb extends Dexie {
   revlog!: Table<RevlogEntry, number>
   media!: Table<MediaFile, string>
   meta!: Table<MetaEntry, string>
+  outbox!: Table<OutboxEntry, number>
+  noteHistory!: Table<HistoryEntry, string>
 
-  constructor() {
-    super('flashcards')
+  constructor(name = 'flashcards') {
+    super(name)
     this.version(1).stores({
       notetypes: 'id',
       notes: 'id, *tags',
@@ -25,6 +34,10 @@ export class FcDb extends Dexie {
       revlog: 'id, cardId',
       media: 'name',
       meta: 'key',
+    })
+    this.version(2).stores({
+      outbox: '++seq, &[table+key]',
+      noteHistory: 'id, key',
     })
   }
 }

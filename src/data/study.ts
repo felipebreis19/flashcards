@@ -1,4 +1,5 @@
 import { db } from './db'
+import { enqueue, notifyLocalChange, putInTx } from './sync/outbox'
 import { buildQueue, type Counts, type DoneToday, type Scope } from '../core/queue'
 import { answerCard, DEFAULT_FSRS_PARAMS } from '../core/fsrs'
 import { studyDay } from '../core/days'
@@ -49,10 +50,12 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       const cfg = configs.get(deckById.get(cur.deckId)?.configId ?? '') ?? fallbackCfg
       const { card, log } = answerCard(cur, ease, cfg, now)
       log.timeMs = Math.max(0, Math.min(60_000, Math.round(timeMs)))
-      await db.transaction('rw', db.cards, db.revlog, async () => {
-        await db.cards.put(card)
+      await db.transaction('rw', db.cards, db.revlog, db.outbox, async () => {
+        await putInTx('cards', [card])
         await db.revlog.add(log)
+        await enqueue('revlog', [log.id])
       })
+      notifyLocalChange()
       const idx = cards.findIndex((c) => c.id === card.id)
       cards[idx] = card
       const d = done.get(card.deckId) ?? { newDone: 0, revDone: 0 }
@@ -76,8 +79,9 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
 
 /** Define a retenção desejada em todas as opções de baralho. Só afeta os próximos agendamentos. */
 export async function setDesiredRetention(r: number): Promise<void> {
-  await db.transaction('rw', db.deckConfigs, async () => {
+  await db.transaction('rw', db.deckConfigs, db.outbox, async () => {
     const all = await db.deckConfigs.toArray()
-    await db.deckConfigs.bulkPut(all.map((c) => ({ ...c, desiredRetention: r })))
+    await putInTx('deckConfigs', all.map((c) => ({ ...c, desiredRetention: r })))
   })
+  notifyLocalChange()
 }

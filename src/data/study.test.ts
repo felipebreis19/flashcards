@@ -49,3 +49,16 @@ test('a resposta guarda o tempo gasto, com teto de 60 s', async () => {
   await s.answer(3, 125_000)
   expect((await db.revlog.toArray())[0].timeMs).toBe(60_000)
 })
+
+test('responder enfileira o card e a revisão para a sincronização', async () => {
+  const s = await startSession({ kind: 'deck', deckName: 'Cards do Sucesso' }, () => now)
+  await s.answer(3)
+  const q = await db.outbox.toArray()
+  expect(q.map((e) => `${e.table}:${e.key}`).sort()).toEqual(['cards:r', `revlog:${(await db.revlog.toArray())[0].id}`])
+  expect(q.find((e) => e.table === 'cards')?.base).toBe(0)
+})
+
+test('mudar a retenção enfileira as opções de baralho', async () => {
+  await setDesiredRetention(0.85)
+  expect((await db.outbox.toArray()).map((e) => `${e.table}:${e.key}`)).toEqual(['deckConfigs:cfg'])
+})
