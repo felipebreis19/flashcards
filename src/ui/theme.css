@@ -1,0 +1,21 @@
+@import '@fontsource/fraunces/400.css';
+@import '@fontsource/fraunces/500.css';
+@import '@fontsource/fraunces/400-italic.css';
+@import '@fontsource/fraunces/500-italic.css';
+
+:root, [data-mode='light'] {
+  --bg: #F6F1E7; --card: #FFFDF8; --line: #E4DCCB; --ink: #1E1B16; --mute: #7A6F60; --acc: #C2502A;
+  --chip: #F3E6D8; --chip-border: #D9B49A; --chip-ink: #7A3519; --pill: #EFE4D2; --pill-ink: #8A3D1E;
+  --btn: #1E1B16; --btn-ink: #F6F1E7; --track: #E6DCC9;
+  --c-new: #2F6FB5; --c-rev: #3E7A4A;
+}
+[data-mode='dark'] {
+  --bg: #17140F; --card: #211D17; --line: #3A332A; --ink: #EDE6D8; --mute: #A39985; --acc: #E07A52;
+  --chip: #3A271D; --chip-border: #7A4A33; --chip-ink: #F2C2A8; --pill: #2E261D; --pill-ink: #E9A27F;
+  --btn: #EDE6D8; --btn-ink: #17140F; --track: #2E2820;
+  --c-new: #7FA8DA; --c-rev: #86B28F;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: 'Fraunces', Georgia, serif; -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; cursor: pointer; }
