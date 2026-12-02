@@ -18,3 +18,10 @@ Amostras renderizadas de cada tipo usado (Básico+, Omissão+, Básico digite+, 
 Divergências: nenhuma.
 
 Pendente para o dia da troca: pacote com as 810 imagens (109 MB), gerado a partir de um backup `.colpkg` exportado pelo Anki; teste offline e visual no celular, no tablet e no computador.
+
+## Plano 1b — FSRS (02/12/2026)
+
+- Parâmetros FSRS-6 pessoais calculados pelo Anki a partir de 5.488 itens do histórico dele (21 valores, gravados no pacote).
+- Estado de memória (estabilidade e dificuldade) calculado para 1.782 de 1.782 cards já estudados.
+- Vencimentos preservados: `verify.py` OK; ensaio igual ao Anki (393 / 215 / 1.686 reviews vencidos).
+- Retenção desejada inicial: 90%. Botões: 2 (Errei / Acertei) por padrão.
