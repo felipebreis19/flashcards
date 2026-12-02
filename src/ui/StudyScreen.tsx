@@ -31,6 +31,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [revealed, setRevealed] = useState(false)
   const [showComment, setShowComment] = useState(false)
   const [loading, setLoading] = useState(true)
+  const shownAt = useRef(Date.now())
 
   const load = useCallback(async (side: 'front' | 'back') => {
     const cur = session.current?.current
@@ -39,6 +40,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     const nt = n ? await db.notetypes.get(n.notetypeId) : undefined
     setNote(n)
     setHtml(n && nt ? await resolveMedia(renderCard(n, nt, cur.ord, side)) : '')
+    if (side === 'front') shownAt.current = Date.now()
   }, [])
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const answer = useCallback(async (ease: Ease) => {
     const s = session.current
     if (!s?.current || !revealed) return
-    await s.answer(ease)
+    await s.answer(ease, Date.now() - shownAt.current)
     setRevealed(false)
     setShowComment(false)
     await load('front')

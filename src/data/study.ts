@@ -9,7 +9,8 @@ export interface Session {
   current: Card | null
   counts: Counts
   doneInSession: number
-  answer(ease: Ease): Promise<void>
+  /** timeMs: tempo gasto no card (limitado a 60 s, como no Anki) */
+  answer(ease: Ease, timeMs?: number): Promise<void>
 }
 
 const fallbackCfg: DeckConfig = { id: 'default', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1,
@@ -38,7 +39,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
 
   const session: Session = {
     scope, current: null, counts: { new: 0, learning: 0, review: 0 }, doneInSession: 0,
-    async answer(ease) {
+    async answer(ease, timeMs = 0) {
       const cur = session.current
       if (!cur || busy) return
       busy = true
@@ -47,6 +48,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       lastLogId = now
       const cfg = configs.get(deckById.get(cur.deckId)?.configId ?? '') ?? fallbackCfg
       const { card, log } = answerCard(cur, ease, cfg, now)
+      log.timeMs = Math.max(0, Math.min(60_000, Math.round(timeMs)))
       await db.transaction('rw', db.cards, db.revlog, async () => {
         await db.cards.put(card)
         await db.revlog.add(log)

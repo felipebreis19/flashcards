@@ -29,7 +29,7 @@ function Row({ node, kind, counts, onStudy, depth = 0 }: { node: TreeNode; kind:
   )
 }
 
-export function HomeScreen({ onStudy, onSettings }: { onStudy: (s: Scope) => void; onSettings: () => void }) {
+export function HomeScreen({ onStudy, onSettings, onStats }: { onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void }) {
   const [tab, setTab] = useState<'deck' | 'tag'>('deck')
   const [data, setData] = useState<Data | null>(null)
 
@@ -70,7 +70,10 @@ export function HomeScreen({ onStudy, onSettings }: { onStudy: (s: Scope) => voi
     <div className="home">
       <div className="home-head">
         <h1>{tab === 'deck' ? 'Baralhos' : 'Tags'}</h1>
-        <button className="icon-btn" onClick={onSettings} aria-label="Ajustes">⚙</button>
+        <span style={{ display: 'flex', gap: 8 }}>
+          {onStats && <button className="icon-btn" onClick={onStats} aria-label="Estatísticas">▥</button>}
+          <button className="icon-btn" onClick={onSettings} aria-label="Ajustes">⚙</button>
+        </span>
       </div>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'deck'} onClick={() => setTab('deck')}>Baralhos</button>
