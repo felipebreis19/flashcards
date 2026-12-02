@@ -25,3 +25,10 @@ Pendente para o dia da troca: pacote com as 810 imagens (109 MB), gerado a parti
 - Estado de memória (estabilidade e dificuldade) calculado para 1.782 de 1.782 cards já estudados.
 - Vencimentos preservados: `verify.py` OK; ensaio igual ao Anki (393 / 215 / 1.686 reviews vencidos).
 - Retenção desejada inicial: 90%. Botões: 2 (Errei / Acertei) por padrão.
+
+## Migração final (02/12/2026, 19h)
+
+- Fonte: `anki-iamspe-2026-12-02.colpkg` exportado pelo Anki do Felipe (perfil IAMSPE, com mídia), desempacotado com o backend do Anki.
+- `export_bundle.py` → 2.352 cards, 1.919 notas, 11.991 revisões, 810 imagens; `verify.py` OK.
+- Ensaio no app (`rehearsal.test.ts`): vencidos 393 (GO) / 215 (tag GO::Obstetrícia) / 1.686 (Cards do Sucesso), iguais ao Anki; 0 erros de renderização; 138 com selo; 193 notas com link da Medway; 113 com comentário.
+- Atrasados: 1.686 reviews espalhados em 10 dias (03/12 a 12/12, 168–170 por dia), importantes (★) primeiro, depois os mais atrasados, áreas intercaladas. Pacote entregue: `flashcards-iamspe-2026-12-02.zip`.
