@@ -97,8 +97,15 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 - **Busca aproximada offline:** modelo pequeno de busca por significado rodando no aparelho, grátis. Buscas muito vagas ficam com o Claude no chat (Felipe).
 
 ### 6.7 Estatísticas
-- Cards novos, aprendendo, jovens e maduros; revisões por dia; previsão de vencimentos; taxa de acerto; mapa de calor de dias estudados; filtros por baralho e por tag (Felipe e Claude).
-- **Painel inicial que substitui o add-on Painel IAMSPE:** contagem regressiva configurável para a próxima prova, meta diária, sequência de dias e frase do dia (Claude, porque ele usa isso hoje).
+- **Situação dos cards (Felipe):** dominados, aprendendo, esquecidos e novos. Definições (Claude):
+  - novo: nunca estudado;
+  - esquecido: já tinha sido aprendido e foi esquecido (em reaprendizado, ou em revisão com a última resposta "Errei"); card novo errado na primeira vez conta como aprendendo;
+  - aprendendo: em aprendizado, ou em revisão com intervalo menor que 21 dias;
+  - dominado: em revisão com intervalo de 21 dias ou mais, e acertado na última vez.
+- **Outras (Claude):** revisões e minutos de hoje; taxa real de acerto nas revisões dos últimos 30 dias, comparada com a retenção desejada; sequência de dias; revisões por dia (30 dias); previsão de vencimentos (30 dias); mapa de dias estudados (12 semanas); quadro por área (GO, CIR, CM, PED, PREV); os 10 cards mais esquecidos.
+- **Filtro (Claude):** todas as áreas ou uma área só.
+- **Tempo por card (Claude):** o app passa a medir o tempo de cada resposta, com limite de 60 s, como o Anki.
+- **Painel inicial (Claude):** contagem regressiva, meta diária e frase do dia continuam no plano 4.
 
 ### 6.8 Integração com o Claude (Felipe)
 - Sem API paga. O Claude acessa o banco do app pelo conector do Supabase no chat e consegue:

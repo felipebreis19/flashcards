@@ -43,3 +43,9 @@ test('mudar a retenção vale para os configs e não mexe nos vencimentos', asyn
   expect((await db.deckConfigs.toArray()).every((c) => c.desiredRetention === 0.95)).toBe(true)
   expect((await db.cards.get('r'))!.dueDay).toBe(before)
 })
+
+test('a resposta guarda o tempo gasto, com teto de 60 s', async () => {
+  const s = await startSession({ kind: 'deck', deckName: 'Cards do Sucesso' }, () => now)
+  await s.answer(3, 125_000)
+  expect((await db.revlog.toArray())[0].timeMs).toBe(60_000)
+})
