@@ -8,7 +8,8 @@ const MATURE_IVL = 21
 
 export function categorize(card: Card, lastEase: Ease | undefined): CardCategory {
   if (card.state === 'new') return 'new'
-  if (card.state === 'relearning' || lastEase === 1) return 'forgotten'
+  // Esquecido = já tinha sido aprendido: em reaprendizado, ou em revisão com a última resposta "Errei".
+  if (card.state === 'relearning' || (card.state === 'review' && lastEase === 1)) return 'forgotten'
   if (card.state === 'review' && card.ivl >= MATURE_IVL) return 'mature'
   return 'learning'
 }

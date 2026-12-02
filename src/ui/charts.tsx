@@ -1,26 +1,18 @@
 import { useState } from 'react'
 
-/** Barras verticais de série única (cor do acento). `labels[i]` aparece na dica. */
+/** Barras verticais de série única (cor do acento), em blocos HTML: cantos de 4 px sem distorção e no máximo 24 px de largura. */
 export function Bars({ values, labels, height = 120, ariaLabel }: { values: number[]; labels: string[]; height?: number; ariaLabel: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const max = Math.max(1, ...values)
-  const w = 100 / values.length
   return (
     <div className="chart">
-      <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" role="img" aria-label={ariaLabel} style={{ height }}>
-        <line x1="0" x2="100" y1={height - 0.5} y2={height - 0.5} className="axis" vectorEffect="non-scaling-stroke" />
-        {values.map((v, i) => {
-          const h = (v / max) * (height - 4)
-          const bw = Math.min(w * 0.7, 6)
-          const x = i * w + (w - bw) / 2
-          return (
-            <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onTouchStart={() => setHover(i)}>
-              <rect x={i * w} y="0" width={w} height={height} fill="transparent" />
-              {v > 0 && <path className={hover === i ? 'bar hot' : 'bar'} d={`M${x},${height} V${height - h + 1.5} Q${x},${height - h} ${x + 1.5},${height - h} H${x + bw - 1.5} Q${x + bw},${height - h} ${x + bw},${height - h + 1.5} V${height} Z`} />}
-            </g>
-          )
-        })}
-      </svg>
+      <div className="bars" role="img" aria-label={ariaLabel} style={{ height }} onMouseLeave={() => setHover(null)}>
+        {values.map((v, i) => (
+          <div key={i} className="slot" onMouseEnter={() => setHover(i)} onTouchStart={() => setHover(hover === i ? null : i)}>
+            <div className={hover === i ? 'bar hot' : 'bar'} style={{ height: `${v > 0 ? Math.max(2, (v / max) * 100) : 0}%` }} />
+          </div>
+        ))}
+      </div>
       <div className="chart-foot"><span>{labels[0]}</span><span className="tip">{hover !== null ? `${labels[hover]}: ${values[hover]}` : ''}</span><span>{labels[labels.length - 1]}</span></div>
     </div>
   )

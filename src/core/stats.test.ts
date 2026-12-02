@@ -65,3 +65,7 @@ test('mais esquecidos ordenados por lapsos', () => {
 test('minutos estudados no dia', () => {
   expect(minutesOn([log('a', 0, 3, 'review', 90_000), log('b', 0, 3, 'review', 30_000), log('c', 1, 3, 'review', 600_000)], today)).toBe(2)
 })
+
+test('card novo errado na primeira vez está aprendendo, não esquecido', () => {
+  expect(categorize(card('a', { state: 'learning' }), 1)).toBe('learning')
+})

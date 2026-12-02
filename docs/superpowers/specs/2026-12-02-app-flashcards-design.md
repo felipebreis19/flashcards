@@ -99,7 +99,7 @@ O Felipe estuda para provas de residência (IAMSPE, SUS-SP, Leiria) com flashcar
 ### 6.7 Estatísticas
 - **Situação dos cards (Felipe):** dominados, aprendendo, esquecidos e novos. Definições (Claude):
   - novo: nunca estudado;
-  - esquecido: está em reaprendizado ou a última resposta foi "Errei";
+  - esquecido: já tinha sido aprendido e foi esquecido (em reaprendizado, ou em revisão com a última resposta "Errei"); card novo errado na primeira vez conta como aprendendo;
   - aprendendo: em aprendizado, ou em revisão com intervalo menor que 21 dias;
   - dominado: em revisão com intervalo de 21 dias ou mais, e acertado na última vez.
 - **Outras (Claude):** revisões e minutos de hoje; taxa real de acerto nas revisões dos últimos 30 dias, comparada com a retenção desejada; sequência de dias; revisões por dia (30 dias); previsão de vencimentos (30 dias); mapa de dias estudados (12 semanas); quadro por área (GO, CIR, CM, PED, PREV); os 10 cards mais esquecidos.
