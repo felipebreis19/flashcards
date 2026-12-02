@@ -18,12 +18,18 @@ export interface Card {
   newPosition: number | null
   ivl: number; ease: number; reps: number; lapses: number; stepIndex: number
   flag: Flag; mtime: number
+  /** estado de memória do FSRS (null em card novo) */
+  stability: number | null; difficulty: number | null
+  /** epoch ms da última revisão */
+  lastReview: number | null
 }
 export interface Deck { id: string; name: string; configId: string }
 export interface DeckConfig {
   id: string; learnSteps: number[]; relearnSteps: number[]; newPerDay: number; reviewsPerDay: number
   graduatingIvl: number; easyIvl: number; startingEase: number; easyBonus: number; hardFactor: number; ivlFactor: number
   maxIvl: number; lapseMult: number; minLapseIvl: number; leechThreshold: number
+  /** 21 parâmetros do FSRS-6 */
+  fsrsParams: number[]; desiredRetention: number
 }
 export type Ease = 1 | 2 | 3 | 4
 export interface RevlogEntry {

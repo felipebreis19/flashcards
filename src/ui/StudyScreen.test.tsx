@@ -10,7 +10,7 @@ const SUB = 'O {{s::*baby blues/depressão pós-parto}} é autolimitado{{s::*/a}
 
 beforeEach(async () => {
   await resetDb()
-  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true })
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 2 })
   await db.decks.bulkPut(decks)
   await db.deckConfigs.put(cfg)
   await db.notetypes.bulkPut([
@@ -39,13 +39,13 @@ test('pílula mostra o assunto da tag da Medway', async () => {
 })
 
 test('modo "faltam" mostra o total restante', async () => {
-  saveSettings({ colorMode: 'light', counterMode: 'remaining', showProgressBar: true })
+  saveSettings({ colorMode: 'light', counterMode: 'remaining', showProgressBar: true, gradeButtons: 2 })
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   expect(await screen.findByText('faltam 3')).toBeInTheDocument()
 })
 
 test('barra some quando desligada', async () => {
-  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: false })
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: false, gradeButtons: 2 })
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   await screen.findByText(/depressão pós-parto/)
   expect(screen.queryByTestId('progress')).toBeNull()
@@ -77,4 +77,21 @@ test('comentário fica recolhido no verso', async () => {
   expect(screen.queryByText('Até 2 semanas.')).toBeNull()
   await userEvent.click(toggle)
   expect(screen.getByText('Até 2 semanas.')).toBeInTheDocument()
+})
+
+test('modo de 2 botões mostra só Errei e Acertei, e a tecla 2 acerta', async () => {
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+  await screen.findByRole('button', { name: 'Acertei' })
+  expect(screen.getByRole('button', { name: 'Errei' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Difícil' })).toBeNull()
+  await userEvent.keyboard('2')
+  await waitFor(async () => expect((await db.revlog.toArray())[0]?.ease).toBe(3))
+})
+
+test('modo de 4 botões mostra os quatro', async () => {
+  saveSettings({ colorMode: 'light', counterMode: 'numbers', showProgressBar: true, gradeButtons: 4 })
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+  for (const name of ['De novo', 'Difícil', 'Bom', 'Fácil']) expect(await screen.findByRole('button', { name })).toBeInTheDocument()
 })

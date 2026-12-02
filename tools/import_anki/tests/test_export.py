@@ -113,3 +113,20 @@ def test_export_nao_altera_a_colecao_original(collection, tmp_path):
     before = col_path.read_bytes()
     export_bundle(str(col_path), str(media), str(tmp_path / "b.zip"))
     assert col_path.read_bytes() == before
+
+
+def test_exporta_parametros_e_memoria(collection, tmp_path):
+    col_path, media, review_id, buried_id, learn_id = collection
+    out = tmp_path / "bundle.zip"
+    export_bundle(str(col_path), str(media), str(out))
+    data, _ = load(out)
+    cfg = data["deckConfigs"][0]
+    assert len(cfg["fsrsParams"]) == 21 and cfg["desiredRetention"] == 0.9
+    revlog_by_card = {}
+    for r in data["revlog"]:
+        revlog_by_card[r["cardId"]] = max(revlog_by_card.get(r["cardId"], 0), r["id"])
+    learned = next(c for c in data["cards"] if c["id"] == str(learn_id))
+    assert learned["stability"] > 0 and 1 <= learned["difficulty"] <= 10
+    assert learned["lastReview"] == revlog_by_card[str(learn_id)]
+    new_card = next(c for c in data["cards"] if c["state"] == "new")
+    assert new_card["stability"] is None and new_card["difficulty"] is None and new_card["lastReview"] is None

@@ -1,6 +1,6 @@
 import { db } from './db'
 import { buildQueue, type Counts, type DoneToday, type Scope } from '../core/queue'
-import { answerCard } from '../core/sm2'
+import { answerCard, DEFAULT_FSRS_PARAMS } from '../core/fsrs'
 import { studyDay } from '../core/days'
 import type { Card, Deck, DeckConfig, Ease, Note } from '../core/model'
 
@@ -13,7 +13,7 @@ export interface Session {
 }
 
 const fallbackCfg: DeckConfig = { id: 'default', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1,
-  easyIvl: 4, startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8 }
+  easyIvl: 4, startingEase: 2.5, easyBonus: 1.3, hardFactor: 1.2, ivlFactor: 1, maxIvl: 36500, lapseMult: 0, minLapseIvl: 1, leechThreshold: 8, fsrsParams: DEFAULT_FSRS_PARAMS, desiredRetention: 0.9 }
 
 export async function startSession(scope: Scope, clock: () => number = Date.now): Promise<Session> {
   const [cards, notes, decks, cfgs] = await Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray()])
@@ -70,4 +70,12 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
   }
   recompute()
   return session
+}
+
+/** Define a retenção desejada em todas as opções de baralho. Só afeta os próximos agendamentos. */
+export async function setDesiredRetention(r: number): Promise<void> {
+  await db.transaction('rw', db.deckConfigs, async () => {
+    const all = await db.deckConfigs.toArray()
+    await db.deckConfigs.bulkPut(all.map((c) => ({ ...c, desiredRetention: r })))
+  })
 }
