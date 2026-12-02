@@ -10,7 +10,8 @@ export function categorize(card: Card, lastEase: Ease | undefined): CardCategory
   if (card.state === 'new') return 'new'
   // Esquecido = já tinha sido aprendido: em reaprendizado, ou em revisão com a última resposta "Errei".
   if (card.state === 'relearning' || (card.state === 'review' && lastEase === 1)) return 'forgotten'
-  if (card.state === 'review' && card.ivl >= MATURE_IVL) return 'mature'
+  // Dominado: o FSRS estima que a memória ainda está em 90% depois de 21 dias sem revisar (estabilidade ≥ 21).
+  if (card.state === 'review' && (card.stability ?? card.ivl) >= MATURE_IVL) return 'mature'
   return 'learning'
 }
 

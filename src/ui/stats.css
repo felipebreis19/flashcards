@@ -34,3 +34,15 @@
 .hard-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .hard-list .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hard-list .n { color: var(--acc); white-space: nowrap; }
+.hero { margin-top: 14px; padding: 14px 16px; }
+.hero-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.hero-n { font-size: 44px; font-weight: 500; color: var(--cat-mature); line-height: 1.1; }
+.tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; gap: 6px; }
+.tiles.four .tile { padding: 9px 10px; } .tiles.four .value { font-size: 21px; }
+.tiles.four .label .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; }
+.tiles.two { grid-template-columns: 1fr 1fr; margin-top: 8px; gap: 8px; }
+.value.small { font-size: 22px; }
+.ring-tile { display: flex; align-items: center; gap: 10px; }
+.ring circle { fill: none; stroke-width: 4; }
+.ring-track { stroke: var(--track); } .ring-value { stroke: var(--acc); stroke-linecap: round; } .ring-target { stroke: var(--ink); stroke-width: 6 !important; }
+@media (max-width: 420px) { .tiles.four .label { font-size: 11px; } .tiles.four .value { font-size: 18px; } }
