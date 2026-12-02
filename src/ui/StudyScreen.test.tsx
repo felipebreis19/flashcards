@@ -102,8 +102,8 @@ describe('ações rápidas no estudo', () => {
     await screen.findByText(/depressão pós-parto/)
     await userEvent.click(screen.getByRole('button', { name: 'Marcar como importante' }))
     await waitFor(async () => expect((await db.cards.get('1'))!.flag).toBe(1))
-    expect(await screen.findByRole('img', { name: 'Importante' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tirar dos importantes' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Tirar dos importantes', pressed: true })).toBeInTheDocument()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   test('bandeira roxa pelo menu, e Ctrl+7 pelo teclado tira', async () => {

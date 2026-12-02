@@ -121,12 +121,15 @@
 .study-tools { display: flex; gap: 4px; flex-wrap: wrap; margin-top: -4px; }
 .study-tools button { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid transparent; color: var(--mute); border-radius: 99px; padding: 4px 9px; font-size: 13px; }
 .study-tools button:hover { border-color: var(--line); color: var(--ink); }
-.study-tools .star-btn.on { color: var(--acc); }
-.study-tools .star-btn.on .star-mark { fill: currentColor; }
 .star-mark { color: var(--acc); flex: none; vertical-align: -1px; margin-right: 5px; }
 .result .main .star-mark { margin-right: 6px; }
 .meta-left { display: inline-flex; align-items: center; gap: 6px; }
-.meta-left .star-mark { margin-right: 0; }
+.meta-right { display: inline-flex; align-items: center; gap: 10px; }
+.star-toggle { background: none; border: none; padding: 2px; margin: -2px -4px -2px 0; color: var(--line); line-height: 0; transition: color .15s ease, transform .15s ease; }
+.star-toggle:hover { color: var(--mute); }
+.star-toggle.on { color: var(--acc); }
+.star-toggle:active { transform: scale(.88); }
+.star-toggle .star-mark { margin: 0; color: inherit; }
 .flag-pop, .tags-pop { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .tags-pop { flex-direction: column; align-items: stretch; }
 .tags-pop .pill-btn { align-self: flex-end; }
@@ -141,5 +144,4 @@
   .study-tools { justify-content: space-between; }
   .study-tools button { padding: 8px 12px; }
   .study-tools .lbl { display: none; }
-  .study-tools .star-mark { margin-right: 0; }
 }

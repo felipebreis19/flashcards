@@ -93,7 +93,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     if (!cur) return
     const next = (cur.flag === f ? 0 : f) as Flag
     await changeCard({ flag: next })
-    showToast(next === 1 ? 'Marcado como importante ★' : next ? `Bandeira ${FLAG_NAMES[next].toLowerCase()}` : cur.flag === 1 ? 'Tirado dos importantes' : 'Bandeira tirada')
+    if (next !== 1 && cur.flag !== 1) showToast(next ? `Bandeira ${FLAG_NAMES[next].toLowerCase()}` : 'Bandeira tirada')
     setSheet(null)
   }, [changeCard, showToast])
 
@@ -197,8 +197,6 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       </div>
       {settings.showProgressBar && <div className="progress" data-testid="progress"><div style={{ width: `${pct}%` }} /></div>}
       <div className="study-tools" role="toolbar" aria-label="Ações do card">
-        <button className={'star-btn' + (flag === 1 ? ' on' : '')} onClick={() => setFlag(1)} aria-pressed={flag === 1}
-          aria-label={flag === 1 ? 'Tirar dos importantes' : 'Marcar como importante'} title="Importante (Ctrl+1)"><StarMark size={15} decorative /><span className="lbl">Importante</span></button>
         <button onClick={() => openSheet('edit')} aria-label="Editar" title="Editar (E)"><ToolIcon d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /><span className="lbl">Editar</span></button>
         <button onClick={() => openSheet('tags')} aria-label="Tags" title="Tags (T)"><ToolIcon d="M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01" /><span className="lbl">Tags</span></button>
         <button onClick={() => openSheet('flag')} aria-label="Bandeira" title="Bandeira (Ctrl+1…7)" aria-expanded={sheet === 'flag'}>
@@ -223,11 +221,16 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       <div className="card">
         <div className="card-meta">
           <span className="meta-left">
-            {flag === 1 && <StarMark />}
             {flag > 1 && <span className="flag-dot" style={{ background: FLAG_COLORS[flag] }} title={`Bandeira ${FLAG_NAMES[flag]}`} />}
             <span className="hot">{hot ? 'cai no IAMSPE' : ''}</span>
           </span>
-          {note?.claudeSeal && <RobotSeal />}
+          <span className="meta-right">
+            {note?.claudeSeal && <RobotSeal />}
+            <button className={'star-toggle' + (flag === 1 ? ' on' : '')} onClick={() => setFlag(1)} aria-pressed={flag === 1}
+              aria-label={flag === 1 ? 'Tirar dos importantes' : 'Marcar como importante'} title="Importante (Ctrl+1)">
+              <StarMark size={18} decorative filled={flag === 1} />
+            </button>
+          </span>
         </div>
         <div className="card-body" dangerouslySetInnerHTML={{ __html: html }} />
         {revealed && note?.comment && (
