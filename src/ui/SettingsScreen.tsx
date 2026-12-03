@@ -42,6 +42,7 @@ export function SettingsScreen({ onBack, account }: { onBack: () => void; accoun
       </div>
       <p className="mute">Quanto maior, mais revisões por dia. 90% é o equilíbrio recomendado.</p>
       <ImportScreen onDone={() => {}} />
+      <p className="mute version">Versão do app: {typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'desenvolvimento'}</p>
     </div>
   )
 }

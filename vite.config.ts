@@ -2,10 +2,17 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+
+// versão mostrada nos Ajustes: data e hora da publicação (Fortaleza)
+const builtAt = new Date().toLocaleString('pt-BR', { timeZone: 'America/Fortaleza', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+let sha = ''
+try { sha = execSync('git rev-parse --short HEAD').toString().trim() } catch { /* fora do git */ }
 
 export default defineConfig({
   // publicado em https://felipebreis19.github.io/flashcards/
   base: '/flashcards/',
+  define: { __APP_VERSION__: JSON.stringify(`${builtAt}${sha ? ' · ' + sha : ''}`) },
   plugins: [
     react(),
     VitePWA({
