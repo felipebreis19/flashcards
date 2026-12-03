@@ -27,3 +27,15 @@
 .row .more { background: none; border: none; color: var(--mute); font-size: 16px; width: 28px; }
 .row-menu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0 10px 24px; }
 .danger-pill { border-color: var(--acc) !important; color: var(--acc) !important; }
+.filter-form .opt-group { display: flex; flex-direction: column; gap: 6px; }
+.picker { display: flex; flex-direction: column; gap: 6px; }
+.picker-head { display: flex; justify-content: space-between; align-items: center; }
+.picker-list { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.picker-list input { font: inherit; font-size: 15px; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--ink); }
+.picker-list ul { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.picker-list li { padding: 5px 0; font-size: 15px; color: var(--ink); }
+.picker-list .check { gap: 9px; }
+.picker-list input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--acc); }
+.link-btn { background: none; border: none; color: var(--acc); font-size: 14px; padding: 0; align-self: flex-start; }
+.seg-btn .flag-dot { display: inline-block; margin-right: 5px; vertical-align: 0; }
+.new-deck .picker-list label.check { flex-direction: row; align-items: center; gap: 9px; font-size: 15px; color: var(--ink); }

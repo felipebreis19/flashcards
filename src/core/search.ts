@@ -1,5 +1,6 @@
 import type { Card, Deck, Note, Notetype } from './model'
 import { clozeOrds } from './render/cloze'
+import { studyDay } from './days'
 
 /** minúsculas, sem acento: "Hártmann" → "hartmann" */
 export function fold(s: string): string {
@@ -45,18 +46,65 @@ export const FLAG_COLORS = ['', '#E5484D', '#F76B15', '#30A46C', '#3E63DD', '#E9
 /** Filtros escolhidos na barra lateral (um de cada tipo). */
 export interface Filters { deck?: string; tag?: string; flag?: number; state?: StateFilter; notetypeId?: string }
 
-interface Term { kind: 'text' | 'deck' | 'tag' | 'flag' | 'is'; value: string; neg: boolean }
+export interface Term { kind: 'text' | 'deck' | 'tag' | 'flag' | 'is' | 'has' | 'lapses'; value: string; neg: boolean }
 
 /** Lê "hartmann -sigmoide "duas palavras" deck:GO tag:CIR::Coloprocto flag:1 is:new". */
 export function parseQuery(q: string): Term[] {
   const terms: Term[] = []
-  const re = /(-?)(?:(deck|tag|flag|is):)?(?:"([^"]*)"|(\S+))/gi
+  const re = /(-?)(?:(deck|tag|flag|is|has|lapses):)?(?:"([^"]*)"|(\S+))/gi
   for (const m of q.matchAll(re)) {
     const value = m[3] ?? m[4] ?? ''
     if (!value) continue
     terms.push({ kind: (m[2]?.toLowerCase() ?? 'text') as Term['kind'], value, neg: m[1] === '-' })
   }
   return terms
+}
+
+/** Expressão da busca: termos lado a lado = E; "or" = OU; parênteses agrupam; "-" nega. */
+export type Expr = { op: 'term'; term: Term } | { op: 'and' | 'or'; items: Expr[] } | { op: 'not'; item: Expr }
+
+export function parseExpr(q: string): Expr {
+  const toks: string[] = []
+  const re = /\s*(-?\(|\)|-?(?:[a-z]+:)?"[^"]*"|[^\s()]+)/giy
+  let m: RegExpExecArray | null
+  while ((m = re.exec(q)) && m[1]) toks.push(m[1])
+  let i = 0
+  const term = (tok: string): Expr => {
+    const neg = tok.startsWith('-') && tok.length > 1
+    const body = neg ? tok.slice(1) : tok
+    const mm = /^(deck|tag|flag|is|has|lapses):(?:"([^"]*)"|(.*))$/i.exec(body)
+    const t: Term = mm ? { kind: mm[1].toLowerCase() as Term['kind'], value: mm[2] ?? mm[3] ?? '', neg: false }
+      : { kind: 'text', value: body.replace(/^"|"$/g, ''), neg: false }
+    return neg ? { op: 'not', item: { op: 'term', term: t } } : { op: 'term', term: t }
+  }
+  const unary = (): Expr | null => {
+    const tok = toks[i]
+    if (tok === undefined || tok === ')') return null
+    i++
+    if (tok === '(' || tok === '-(') {
+      const e = orExpr()
+      if (toks[i] === ')') i++
+      return tok === '-(' ? { op: 'not', item: e } : e
+    }
+    return term(tok)
+  }
+  const andExpr = (): Expr => {
+    const items: Expr[] = []
+    while (i < toks.length && toks[i] !== ')' && toks[i].toLowerCase() !== 'or') {
+      const u = unary()
+      if (!u) break
+      items.push(u)
+    }
+    return items.length === 1 ? items[0] : { op: 'and', items }
+  }
+  const orExpr = (): Expr => {
+    const items = [andExpr()]
+    while (toks[i]?.toLowerCase() === 'or') { i++; items.push(andExpr()) }
+    return items.length === 1 ? items[0] : { op: 'or', items }
+  }
+  const out: Expr[] = []
+  while (i < toks.length) { out.push(orExpr()); if (toks[i] === ')') i++ }
+  return out.length === 1 ? out[0] : { op: 'and', items: out }
 }
 
 export interface Collection { cards: Card[]; notes: Map<string, Note>; decks: Map<string, Deck>; notetypes: Map<string, Notetype> }
@@ -74,8 +122,9 @@ export function cardState(c: Card): StateFilter {
   return 'learning'
 }
 
-export function searchCards(col: Collection, query: string, filters: Filters, textOf: (n: Note) => string = noteSearchText): Card[] {
-  const terms = parseQuery(query)
+export function searchCards(col: Collection, query: string, filters: Filters, textOf: (n: Note) => string = noteSearchText, now: number = Date.now()): Card[] {
+  const expr = parseExpr(query)
+  const today = studyDay(now)
   const cache = new Map<string, string>()
   const text = (n: Note) => {
     let t = cache.get(n.id)
@@ -88,10 +137,14 @@ export function searchCards(col: Collection, query: string, filters: Filters, te
       case 'deck': return underPath(col.decks.get(c.deckId)?.name ?? '', value)
       case 'tag': return n.tags.some((t) => underPath(t, value))
       case 'flag': return c.flag === Number(value)
+      case 'has': return fold(value) === 'link' ? !!n.link?.trim() : fold(value) === 'comentario' || fold(value) === 'comment' ? !!n.comment.trim() : false
+      case 'lapses': return c.lapses >= Number(value)
       case 'is': {
         const v = fold(value)
         if (v === 'suspended' || v === 'suspenso') return c.suspended
         if (v === 'importante' || v === 'importantes' || v === 'star') return c.flag === 1
+        if (v === 'due' || v === 'vencido') return !c.suspended && ((c.state === 'review' && c.dueDay !== null && c.dueDay <= today) || ((c.state === 'learning' || c.state === 'relearning') && c.dueAt !== null && studyDay(c.dueAt) <= today))
+        if (v === 'claude') return n.claudeSeal
         const st = c.state === 'relearning' ? 'learning' : c.state
         return st === ({ novo: 'new', aprendendo: 'learning', learn: 'learning', revisao: 'review' } as Record<string, string>)[v] || st === v
       }
@@ -105,7 +158,9 @@ export function searchCards(col: Collection, query: string, filters: Filters, te
     if (filters.flag !== undefined && c.flag !== filters.flag) return false
     if (filters.state !== undefined && cardState(c) !== filters.state) return false
     if (filters.notetypeId !== undefined && n.notetypeId !== filters.notetypeId) return false
-    return terms.every((t) => test(c, n, t.kind, t.value) !== t.neg)
+    const ev = (e: Expr): boolean => e.op === 'term' ? test(c, n, e.term.kind, e.term.value)
+      : e.op === 'not' ? !ev(e.item) : e.op === 'and' ? e.items.every(ev) : e.items.some(ev)
+    return ev(expr)
   })
 }
 

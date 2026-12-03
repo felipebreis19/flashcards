@@ -77,3 +77,19 @@ test('procurar só na frente, no verso ou no comentário', () => {
   expect(searchCards(c, 'sigmoide', {}, only({ front: true, back: true })).length).toBe(0)
   expect(searchCards(c, 'sigmoide', {}, only({ comment: true })).map((x) => x.id)).toEqual(['a'])
 })
+
+test('OU, parênteses e os termos novos (is:due, has:link, is:claude, lapses:)', () => {
+  const c = col()
+  c.notes.get('n-a')!.link = 'https://x'
+  c.notes.get('n-b')!.claudeSeal = true
+  c.cards[1].lapses = 4
+  expect(searchCards(c, '(tag:GO or tag:CIR)', {}).length).toBe(2)
+  expect(searchCards(c, '(tag:GO or tag:CIR) -(deck:"Cards do Sucesso::3 GO")', {}).map((x) => x.id)).toEqual(['b'])
+  expect(searchCards(c, 'has:link', {}).map((x) => x.id)).toEqual(['a'])
+  expect(searchCards(c, 'is:claude', {}).map((x) => x.id)).toEqual(['b'])
+  expect(searchCards(c, 'lapses:3', {}).map((x) => x.id)).toEqual(['b'])
+  // card a vence no dia 20000: vencido numa data posterior, não numa anterior
+  expect(searchCards(c, 'is:due', {}, undefined, 20001 * 86_400_000 + 12 * 3_600_000).map((x) => x.id)).toEqual(['a'])
+  expect(searchCards(c, 'is:due', {}, undefined, 19990 * 86_400_000).length).toBe(0)
+  expect(searchCards(c, '', {}).length).toBe(2)
+})
