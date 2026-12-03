@@ -25,7 +25,7 @@ export function topicLabel(path: string): string {
 function pillFor(note: Note | undefined, scope: Scope): string {
   const medway = note?.tags.find((t) => AREAS.includes(t.split('::')[0]) && t.includes('::'))
   if (medway) return topicLabel(medway)
-  return topicLabel(scope.kind === 'deck' ? scope.deckName : scope.tag)
+  return scope.kind === 'filter' ? scope.name : topicLabel(scope.kind === 'deck' ? scope.deckName : scope.tag)
 }
 
 export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => void }) {
@@ -185,6 +185,9 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   }
   const { counts } = s
   const remaining = counts.new + counts.learning + counts.review
+  // tipo do card na tela, para sublinhar o número dele (como no Anki)
+  const st = s.current?.state
+  const kindNow = st === 'new' ? 'n' : st === 'review' ? 'r' : st ? 'l' : null
   const pct = Math.round((s.doneInSession / Math.max(1, s.doneInSession + remaining)) * 100)
   const hot = note?.tags.some((t) => t.toLowerCase() === 'iamspe::alta')
   const flag = s.current.flag
@@ -196,7 +199,11 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
         <button className="back" onClick={onExit} aria-label="Voltar">‹</button>
         <span className="pill">{pillFor(note, scope)}</span>
         {settings.counterMode === 'numbers'
-          ? <span className="counter"><span className="n">{counts.new}</span><span className="l">{counts.learning}</span><span className="r">{counts.review}</span></span>
+          ? <span className="counter">
+              <span className={'n' + (kindNow === 'n' ? ' now' : '')} aria-current={kindNow === 'n' || undefined}>{counts.new}</span>
+              <span className={'l' + (kindNow === 'l' ? ' now' : '')} aria-current={kindNow === 'l' || undefined}>{counts.learning}</span>
+              <span className={'r' + (kindNow === 'r' ? ' now' : '')} aria-current={kindNow === 'r' || undefined}>{counts.review}</span>
+            </span>
           : <span className="counter"><span className="muted">faltam {remaining}</span></span>}
       </div>
       {settings.showProgressBar && <div className="progress" data-testid="progress"><div style={{ width: `${pct}%` }} /></div>}

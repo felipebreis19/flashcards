@@ -18,3 +18,12 @@
 .empty .secondary { background: none; border: 1px solid var(--line); color: var(--mute); margin-top: 10px; }
 .new-deck label { flex: none; }
 .add-screen .add-editor { min-height: 360px; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-btn { background: var(--pill); color: var(--pill-ink); border: none; border-radius: 99px; padding: 4px 11px; font-size: 13px; }
+.new-deck input[type=number] { width: 100%; }
+.filtered { margin-top: 22px; }
+.sec-title { font-size: 13px; font-weight: 500; color: var(--mute); margin: 0 0 4px; letter-spacing: .02em; }
+.filter-mark { color: var(--acc); font-size: 13px; }
+.row .more { background: none; border: none; color: var(--mute); font-size: 16px; width: 28px; }
+.row-menu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0 10px 24px; }
+.danger-pill { border-color: var(--acc) !important; color: var(--acc) !important; }

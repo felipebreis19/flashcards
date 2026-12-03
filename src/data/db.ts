@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { Card, Deck, DeckConfig, Note, Notetype, RevlogEntry } from '../core/model'
+import type { Card, Deck, DeckConfig, FilteredDeck, Note, Notetype, RevlogEntry } from '../core/model'
 import type { HistoryEntry, SyncTable } from './sync/schema'
 
 export interface MediaFile { name: string; data: ArrayBuffer; type: string }
@@ -22,6 +22,7 @@ export class FcDb extends Dexie {
   meta!: Table<MetaEntry, string>
   outbox!: Table<OutboxEntry, number>
   noteHistory!: Table<HistoryEntry, string>
+  filteredDecks!: Table<FilteredDeck, string>
 
   constructor(name = 'flashcards') {
     super(name)
@@ -39,6 +40,7 @@ export class FcDb extends Dexie {
       outbox: '++seq, &[table+key]',
       noteHistory: 'id, key',
     })
+    this.version(3).stores({ filteredDecks: 'id' })
   }
 }
 

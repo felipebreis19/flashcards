@@ -28,6 +28,9 @@ export interface Card {
   lastReview: number | null
 }
 export interface Deck { id: string; name: string; configId: string }
+/** Baralho filtrado: busca salva (sintaxe da Procurar) com limite e ordem. Os cards continuam no baralho de origem. */
+export type FilterSort = 'due' | 'random' | 'lapses' | 'added'
+export interface FilteredDeck { id: string; name: string; query: string; cardLimit: number; sortBy: FilterSort; mtime: number }
 export interface DeckConfig {
   id: string; learnSteps: number[]; relearnSteps: number[]; newPerDay: number; reviewsPerDay: number
   graduatingIvl: number; easyIvl: number; startingEase: number; easyBonus: number; hardFactor: number; ivlFactor: number

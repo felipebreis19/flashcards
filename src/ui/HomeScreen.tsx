@@ -4,11 +4,12 @@ import { db } from '../data/db'
 import { buildQueue, type Counts, type Scope } from '../core/queue'
 import { buildTree, type TreeNode } from '../core/tree'
 import { studyDay } from '../core/days'
-import type { Card, Deck, DeckConfig, Note } from '../core/model'
+import type { Card, Deck, DeckConfig, Note, Notetype } from '../core/model'
 import { NewDeckForm } from './AddScreen'
+import { FilteredDeckList } from './FilteredDecks'
 import './add.css'
 
-interface Data { cards: Card[]; notes: Map<string, Note>; decks: Deck[]; configs: Map<string, DeckConfig> }
+interface Data { cards: Card[]; notes: Map<string, Note>; decks: Deck[]; configs: Map<string, DeckConfig>; notetypes: Map<string, Notetype> }
 
 function Row({ node, kind, counts, onStudy, depth = 0 }: { node: TreeNode; kind: 'deck' | 'tag'; counts: (s: Scope) => Counts; onStudy: (s: Scope) => void; depth?: number }) {
   const [open, setOpen] = useState(kind === 'deck' && depth === 0)
@@ -45,8 +46,8 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
-    Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray()]).then(([cards, notes, decks, cfgs]) =>
-      setData({ cards, notes: new Map(notes.map((n) => [n.id, n])), decks, configs: new Map(cfgs.map((c) => [c.id, c])) }))
+    Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray(), db.notetypes.toArray()]).then(([cards, notes, decks, cfgs, nts]) =>
+      setData({ cards, notes: new Map(notes.map((n) => [n.id, n])), decks, configs: new Map(cfgs.map((c) => [c.id, c])), notetypes: new Map(nts.map((n) => [n.id, n])) }))
   }, [version, reload])
 
   const counts = useMemo(() => {
@@ -54,12 +55,14 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
     const cache = new Map<string, Counts>()
     const now = Date.now(), today = studyDay(now)
     return (s: Scope) => {
-      const key = s.kind + ':' + (s.kind === 'deck' ? s.deckName : s.tag)
+      const key = s.kind + ':' + (s.kind === 'deck' ? s.deckName : s.kind === 'tag' ? s.tag : s.filterId)
       let c = cache.get(key)
       if (!c) { c = buildQueue(data.cards, data.notes, data.decks, data.configs, s, today, now, new Map()).counts; cache.set(key, c) }
       return c
     }
   }, [data])
+
+  const col = useMemo(() => data && { cards: data.cards, notes: data.notes, decks: new Map(data.decks.map((d) => [d.id, d])), notetypes: data.notetypes }, [data])
 
   const trees = useMemo(() => {
     if (!data) return { deck: [], tag: [] }
@@ -68,7 +71,7 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
     return { deck: buildTree(data.decks.map((d) => d.name)), tag: buildTree([...tags]) }
   }, [data])
 
-  if (!data) return <div className="home" />
+  if (!data || !col) return <div className="home" />
   if (!data.cards.length) {
     return (
       <div className="home">{badge}<div className="empty">
@@ -105,6 +108,7 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
             {onAdd && <button className="pill-btn" onClick={onAdd}>＋ Adicionar card</button>}
             <button className="pill-btn" onClick={() => setNewDeck(true)}>＋ Novo baralho</button>
           </div>)}
+      {tab === 'deck' && <FilteredDeckList col={col} version={version + reload} onStudy={onStudy} />}
     </div>
   )
 }

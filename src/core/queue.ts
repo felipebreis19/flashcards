@@ -1,6 +1,6 @@
 import type { Card, Deck, DeckConfig, Note } from './model'
 
-export type Scope = { kind: 'deck'; deckName: string } | { kind: 'tag'; tag: string }
+export type Scope = { kind: 'deck'; deckName: string } | { kind: 'tag'; tag: string } | { kind: 'filter'; filterId: string; name: string }
 export interface Counts { new: number; learning: number; review: number }
 export interface DoneToday { newDone: number; revDone: number }
 
@@ -13,6 +13,7 @@ const under = (value: string, prefix: string) => {
 
 export function inScope(note: Note | undefined, deckName: string | undefined, scope: Scope): boolean {
   if (scope.kind === 'deck') return deckName !== undefined && under(deckName, scope.deckName)
+  if (scope.kind === 'filter') return false
   return !!note && note.tags.some((t) => under(t, scope.tag))
 }
 
@@ -61,4 +62,25 @@ export function buildQueue(
   learning.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
   const next = learning.find((c) => (c.dueAt ?? 0) <= now) ?? reviews[0] ?? news[0] ?? learning[0] ?? null
   return { next, counts: { new: news.length, learning: learning.length, review: reviews.length } }
+}
+
+/**
+ * Fila do baralho filtrado: os cards da seleção aparecem mesmo sem estar vencidos, uma vez cada,
+ * na ordem escolhida. Quem volta para "aprendendo" segue os passos normais. Sem limite diário.
+ */
+export function buildFilteredQueue(pool: Card[], cardById: Map<string, Card>, answered: Set<string>, now: number): { next: Card | null; counts: Counts } {
+  const learning: Card[] = [], rest: Card[] = []
+  for (const p of pool) {
+    const c = cardById.get(p.id)
+    if (!c || c.suspended || c.buried) continue
+    if (c.state === 'learning' || c.state === 'relearning') {
+      if (c.dueAt !== null && (c.dueAt <= now + LEARN_AHEAD_MS || !answered.has(c.id))) learning.push(c)
+    } else if (!answered.has(c.id)) rest.push(c)
+  }
+  learning.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
+  const next = learning.find((c) => (c.dueAt ?? 0) <= now || !answered.has(c.id)) ?? rest[0] ?? learning[0] ?? null
+  return {
+    next,
+    counts: { new: rest.filter((c) => c.state === 'new').length, learning: learning.length, review: rest.filter((c) => c.state === 'review').length },
+  }
 }

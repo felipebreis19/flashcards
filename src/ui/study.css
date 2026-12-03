@@ -3,6 +3,8 @@
 .study-top .back { background: none; border: none; color: var(--mute); font-size: 14px; padding: 4px 0; }
 .pill { background: var(--pill); color: var(--pill-ink); border-radius: 99px; padding: 5px 14px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
 .counter { font-size: 13px; display: flex; gap: 10px; white-space: nowrap; }
+.counter > span { padding-bottom: 2px; border-bottom: 2px solid transparent; }
+.counter .now { border-bottom-color: currentColor; }
 .counter .n { color: var(--c-new); } .counter .l { color: var(--acc); } .counter .r { color: var(--c-rev); } .counter .muted { color: var(--mute); }
 .progress { height: 3px; margin: 0 4px; background: var(--track); border-radius: 2px; overflow: hidden; }
 .progress > div { height: 3px; background: var(--acc); border-radius: 2px; transition: width .3s ease; }

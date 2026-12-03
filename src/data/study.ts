@@ -1,6 +1,7 @@
 import { db } from './db'
 import { enqueue, notifyLocalChange, putInTx } from './sync/outbox'
-import { buildQueue, type Counts, type DoneToday, type Scope } from '../core/queue'
+import { buildFilteredQueue, buildQueue, type Counts, type DoneToday, type Scope } from '../core/queue'
+import { filterPool } from '../core/filtered'
 import { answerCard, DEFAULT_FSRS_PARAMS } from '../core/fsrs'
 import { studyDay } from '../core/days'
 import type { Card, Deck, DeckConfig, Ease, Note } from '../core/model'
@@ -41,6 +42,14 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
   }
   let lastLogId = 0
   let busy = false
+  // baralho filtrado: seleção feita uma vez no início da sessão, como no Anki
+  const answered = new Set<string>()
+  let pool: Card[] | null = null
+  if (scope.kind === 'filter') {
+    const f = await db.filteredDecks.get(scope.filterId)
+    const notetypes = await db.notetypes.toArray()
+    pool = f ? filterPool({ cards, notes: noteMap, decks: new Map(deckById), notetypes: new Map(notetypes.map((n) => [n.id, n])) }, f, clock()) : []
+  }
 
   const session: Session = {
     scope, current: null, counts: { new: 0, learning: 0, review: 0 }, doneInSession: 0,
@@ -62,11 +71,13 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       notifyLocalChange()
       const idx = cards.findIndex((c) => c.id === card.id)
       cards[idx] = card
+      cardById.set(card.id, card)
       const d = done.get(card.deckId) ?? { newDone: 0, revDone: 0 }
       if (cur.state === 'new') d.newDone++
       else if (cur.state === 'review') d.revDone++
       done.set(card.deckId, d)
       session.doneInSession++
+      answered.add(card.id)
       recompute()
       } finally { busy = false }
     },
@@ -84,7 +95,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
   }
   const recompute = () => {
     const now = clock()
-    const q = buildQueue(cards, noteMap, decks, configs, scope, studyDay(now), now, done)
+    const q = pool ? buildFilteredQueue(pool, cardById, answered, now) : buildQueue(cards, noteMap, decks, configs, scope, studyDay(now), now, done)
     session.current = q.next
     session.counts = q.counts
   }

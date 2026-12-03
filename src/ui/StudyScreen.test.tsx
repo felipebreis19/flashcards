@@ -176,3 +176,20 @@ describe('comentário e link da questão no verso', () => {
     expect(screen.getByRole('link', { name: /Abrir questão/ })).toBeInTheDocument()
   })
 })
+
+test('estudar um filtrado traz cards ainda não vencidos e grava a revisão normalmente', async () => {
+  await db.cards.update('1', { flag: 1 })
+  await db.filteredDecks.put({ id: 'imp', name: 'Importantes', query: 'is:importante', cardLimit: 10, sortBy: 'due', mtime: 0 })
+  render(<StudyScreen scope={{ kind: 'filter', filterId: 'imp', name: 'Importantes' }} onExit={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+  await userEvent.click(screen.getByRole('button', { name: /Acertei/ }))
+  await waitFor(async () => expect(await db.revlog.where('cardId').equals('1').count()).toBe(1))
+})
+
+test('sublinha o número do tipo do card que está na tela', async () => {
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await screen.findByText(/depressão pós-parto/)
+  const cur = document.querySelector('.counter [aria-current="true"]')
+  expect(cur).not.toBeNull()
+  expect(cur!.className).toMatch(/now/)
+})

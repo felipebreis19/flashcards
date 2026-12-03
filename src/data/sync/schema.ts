@@ -1,4 +1,4 @@
-import type { Card, Deck, DeckConfig, Note, Notetype, RevlogEntry } from '../../core/model'
+import type { Card, Deck, DeckConfig, FilteredDeck, Note, Notetype, RevlogEntry } from '../../core/model'
 
 /** Versão perdedora de uma edição concorrente. data = linha em snake_case (formato do servidor). */
 export interface HistoryEntry { id: string; kind: 'note' | 'card'; key: string; data: Record<string, unknown>; savedAt: number }
@@ -6,13 +6,13 @@ export interface HistoryEntry { id: string; kind: 'note' | 'card'; key: string; 
 export interface MediaIndex { id: string; type: string; size: number }
 
 export interface SyncTypes {
-  notetypes: Notetype; notes: Note; cards: Card; decks: Deck; deckConfigs: DeckConfig; revlog: RevlogEntry; noteHistory: HistoryEntry; media: MediaIndex
+  notetypes: Notetype; notes: Note; cards: Card; decks: Deck; deckConfigs: DeckConfig; revlog: RevlogEntry; noteHistory: HistoryEntry; media: MediaIndex; filteredDecks: FilteredDeck
 }
 export type SyncTable = keyof SyncTypes
 export type Row = Record<string, unknown>
 
 /** Ordem de aplicação: dependências antes (tipos, baralhos) e imagens por último. */
-export const SYNC_TABLES: SyncTable[] = ['notetypes', 'decks', 'deckConfigs', 'notes', 'cards', 'revlog', 'noteHistory', 'media']
+export const SYNC_TABLES: SyncTable[] = ['notetypes', 'decks', 'deckConfigs', 'notes', 'cards', 'revlog', 'noteHistory', 'filteredDecks', 'media']
 
 const FIELDS: { [T in SyncTable]: (keyof SyncTypes[T])[] } = {
   notetypes: ['id', 'name', 'kind', 'fieldNames', 'templates', 'css', 'extraFieldIndex'],
@@ -25,6 +25,7 @@ const FIELDS: { [T in SyncTable]: (keyof SyncTypes[T])[] } = {
   revlog: ['id', 'cardId', 'ease', 'ivl', 'lastIvl', 'ease_factor', 'timeMs', 'kind'],
   noteHistory: ['id', 'kind', 'key', 'data', 'savedAt'],
   media: ['id', 'type', 'size'],
+  filteredDecks: ['id', 'name', 'query', 'cardLimit', 'sortBy', 'mtime'],
 }
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase())

@@ -41,3 +41,14 @@ test('apagar nota remove os cartões e avisa a nuvem', async () => {
   expect(await db.outbox.where('[table+key]').equals(['cards', 'a']).count()).toBe(1)
   expect((await loadCollection()).cards.map((c) => c.id)).toEqual(['z'])
 })
+
+test('filtrado: salvar enfileira; apagar não mexe nos cards', async () => {
+  const { saveFilteredDeck, deleteFilteredDeck } = await import('./filtered')
+  const f = await saveFilteredDeck({ name: ' Roxos ', query: 'flag:7', cardLimit: 50, sortBy: 'random' }, () => 3)
+  expect(f).toMatchObject({ name: 'Roxos', cardLimit: 50, mtime: 3 })
+  expect(await db.outbox.where('[table+key]').equals(['filteredDecks', f.id]).count()).toBe(1)
+  await deleteFilteredDeck(f.id)
+  expect(await db.filteredDecks.count()).toBe(0)
+  expect(await db.cards.count()).toBe(2)
+  await expect(saveFilteredDeck({ name: 'x', query: ' ', cardLimit: 1, sortBy: 'due' })).rejects.toThrow(/busca/)
+})
