@@ -142,6 +142,8 @@ export function createSyncEngine({ db, remote, clock = Date.now, batchSize = 500
         if (page.length < pageSize) break
         since = last
       }
+      // avisa as telas assim que cada tabela chega: os baralhos aparecem antes de as imagens terminarem
+      if (t !== 'media' && received) emit({ received })
     }
     await retryMissingMedia()
   }

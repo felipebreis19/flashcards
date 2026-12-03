@@ -1,0 +1,20 @@
+.add-screen { height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; max-width: 860px; margin: 0 auto; }
+.add-head { display: flex; align-items: center; gap: 12px; }
+.add-head h1 { font-size: 21px; font-weight: 500; margin: 0; }
+.add-head .back { background: none; border: none; color: var(--mute); font-size: 14px; padding: 4px 0; }
+.add-pickers { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.add-pickers label, .new-deck label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mute); flex: 1 1 200px; min-width: 0; }
+.add-pickers select, .new-deck select, .new-deck input { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--ink); min-width: 0; }
+.add-pickers .pill-btn { flex: none; }
+.new-deck { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.row-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.primary-btn { background: var(--btn); color: var(--btn-ink); border: none; border-radius: var(--r-md); padding: 10px 20px; font-size: 15px; font-style: italic; font-weight: 500; }
+.primary-btn:disabled { opacity: .6; }
+.form-err { color: var(--acc); font-size: 13px; margin: 0; }
+.hint { color: var(--mute); font-size: 13px; margin: 0; }
+.add-editor { flex: 1; min-height: 0; }
+.save-status.err { color: var(--acc); }
+.home-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.empty .secondary { background: none; border: 1px solid var(--line); color: var(--mute); margin-top: 10px; }
+.new-deck label { flex: none; }
+.add-screen .add-editor { min-height: 360px; }

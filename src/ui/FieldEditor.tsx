@@ -79,7 +79,7 @@ export function pushRecentColor(c: string): string[] {
 }
 
 /** Barra de formatação. Usa onMouseDown + preventDefault para não tirar a seleção do campo. */
-export function FormatBar({ target, cloze, onChanged }: { target: HTMLDivElement | null; cloze: boolean; onChanged: () => void }) {
+export function FormatBar({ target, cloze, substitution = false, onChanged }: { target: HTMLDivElement | null; cloze: boolean; substitution?: boolean; onChanged: () => void }) {
   const [recent, setRecent] = useState<string[]>(loadRecentColors)
   const saved = useRef<Range | null>(null)
   const run = (cmd: string, value?: string) => {
@@ -107,6 +107,17 @@ export function FormatBar({ target, cloze, onChanged }: { target: HTMLDivElement
     const box = document.createElement('div')
     box.appendChild(sel.getRangeAt(0).cloneContents())
     document.execCommand('insertHTML', false, `{{c${n}::${box.innerHTML}}}`)
+    target.dispatchEvent(new Event('input', { bubbles: true }))
+    onChanged()
+  }
+  const addSubstitution = () => {
+    if (!target) return
+    const sel = window.getSelection()
+    if (!sel || !sel.rangeCount || !target.contains(sel.anchorNode)) return
+    const box = document.createElement('div')
+    box.appendChild(sel.getRangeAt(0).cloneContents())
+    // a certa vem marcada com *; depois da / ficam as opções erradas
+    document.execCommand('insertHTML', false, `{{s::*${box.innerHTML || 'certo'}/errado}}`)
     target.dispatchEvent(new Event('input', { bubbles: true }))
     onChanged()
   }
@@ -140,6 +151,7 @@ export function FormatBar({ target, cloze, onChanged }: { target: HTMLDivElement
       {b('1.', 'Lista numerada', () => run('insertOrderedList'))}
       {b('⌫', 'Limpar formatação', () => run('removeFormat'))}
       {cloze && <>{<span className="fb-sep" />}{b('[…]', 'Nova omissão com o texto selecionado', addCloze, 'fb-cloze')}</>}
+      {substitution && <>{<span className="fb-sep" />}{b('a/b', 'Nova substituição com o texto selecionado', addSubstitution, 'fb-cloze')}</>}
     </div>
   )
 }

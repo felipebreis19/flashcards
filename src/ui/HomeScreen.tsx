@@ -5,6 +5,8 @@ import { buildQueue, type Counts, type Scope } from '../core/queue'
 import { buildTree, type TreeNode } from '../core/tree'
 import { studyDay } from '../core/days'
 import type { Card, Deck, DeckConfig, Note } from '../core/model'
+import { NewDeckForm } from './AddScreen'
+import './add.css'
 
 interface Data { cards: Card[]; notes: Map<string, Note>; decks: Deck[]; configs: Map<string, DeckConfig> }
 
@@ -29,19 +31,23 @@ function Row({ node, kind, counts, onStudy, depth = 0 }: { node: TreeNode; kind:
   )
 }
 
-export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, version = 0, badge }: {
-  onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void; onBrowse?: () => void
+export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, account = 'signed-in', version = 0, badge }: {
+  onStudy: (s: Scope) => void; onSettings: () => void; onStats?: () => void; onBrowse?: () => void; onAdd?: () => void
+  /** conta neste aparelho: decide o que a tela vazia oferece */
+  account?: 'signed-out' | 'syncing' | 'signed-in'
   /** muda quando chegam dados de outro aparelho: recarrega a coleção */
   version?: number
   badge?: ReactNode
 }) {
   const [tab, setTab] = useState<'deck' | 'tag'>('deck')
   const [data, setData] = useState<Data | null>(null)
+  const [newDeck, setNewDeck] = useState(false)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     Promise.all([db.cards.toArray(), db.notes.toArray(), db.decks.toArray(), db.deckConfigs.toArray()]).then(([cards, notes, decks, cfgs]) =>
       setData({ cards, notes: new Map(notes.map((n) => [n.id, n])), decks, configs: new Map(cfgs.map((c) => [c.id, c])) }))
-  }, [version])
+  }, [version, reload])
 
   const counts = useMemo(() => {
     if (!data) return () => ({ new: 0, learning: 0, review: 0 })
@@ -66,8 +72,11 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, version = 0
   if (!data.cards.length) {
     return (
       <div className="home">{badge}<div className="empty">
-        <p>Sua coleção ainda não está neste aparelho.</p>
-        <button onClick={onSettings}>Importar coleção</button>
+        {account === 'syncing'
+          ? <p>Baixando sua coleção…</p>
+          : account === 'signed-out'
+            ? <><p>Entre na sua conta para baixar sua coleção neste aparelho.</p><button onClick={onSettings}>Entrar na sua conta</button></>
+            : <><p>Sua coleção ainda não está neste aparelho.</p><button onClick={onSettings}>Importar do Anki</button></>}
       </div></div>
     )
   }
@@ -76,6 +85,7 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, version = 0
       <div className="home-head">
         <h1>{tab === 'deck' ? 'Baralhos' : 'Tags'}</h1>
         <span style={{ display: 'flex', gap: 8 }}>
+          {onAdd && <button className="icon-btn" onClick={onAdd} aria-label="Adicionar card">＋</button>}
           {onBrowse && <button className="icon-btn" onClick={onBrowse} aria-label="Procurar">⌕</button>}
           {onStats && <button className="icon-btn" onClick={onStats} aria-label="Estatísticas">▥</button>}
           <button className="icon-btn" onClick={onSettings} aria-label="Ajustes">⚙</button>
@@ -89,6 +99,12 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, version = 0
       <ul className="tree">
         {trees[tab].map((n) => <Row key={tab + n.path} node={n} kind={tab} counts={counts} onStudy={onStudy} />)}
       </ul>
+      {tab === 'deck' && (newDeck
+        ? <NewDeckForm decks={data.decks} onCancel={() => setNewDeck(false)} onCreated={() => { setNewDeck(false); setReload((r) => r + 1) }} />
+        : <div className="home-actions">
+            {onAdd && <button className="pill-btn" onClick={onAdd}>＋ Adicionar card</button>}
+            <button className="pill-btn" onClick={() => setNewDeck(true)}>＋ Novo baralho</button>
+          </div>)}
     </div>
   )
 }
