@@ -49,6 +49,12 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     setToast({ text, undo })
     toastTimer.current = window.setTimeout(() => setToast(null), 5000)
   }, [])
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [moreBelow, setMoreBelow] = useState(false)
+  const checkMore = useCallback(() => {
+    const el = cardRef.current
+    setMoreBelow(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 8)
+  }, [])
   const revealedRef = useRef(false)
   revealedRef.current = revealed
 
@@ -174,6 +180,18 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   }, [revealed, reveal, answer, settings.gradeButtons, sheet, setFlag, openSheet, suspend])
 
   const s = session.current
+  // cada card novo começa do topo; a sombra embaixo some quando não há mais nada para rolar
+  const curId = session.current?.current?.id
+  useEffect(() => { cardRef.current?.scrollTo?.(0, 0) }, [curId])
+  useEffect(() => {
+    const el = cardRef.current
+    if (!el) return
+    const raf = requestAnimationFrame(checkMore)
+    const imgs = [...el.querySelectorAll('img')]
+    imgs.forEach((i) => i.addEventListener('load', checkMore))
+    return () => { cancelAnimationFrame(raf); imgs.forEach((i) => i.removeEventListener('load', checkMore)) }
+  }, [html, revealed, showComment, showLink, checkMore])
+
   if (loading) return <div className="study" />
   if (!s?.current) {
     return (
@@ -229,7 +247,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
           <button className="pill-btn" onClick={() => setSheet(null)}>Pronto</button>
         </div>
       )}
-      <div className="card">
+      <div className={'card' + (moreBelow ? ' more-below' : '')} ref={cardRef} onScroll={checkMore}>
         <div className="card-meta">
           <span className="meta-left">
             {flag > 1 && <span className="flag-dot" style={{ background: FLAG_COLORS[flag] }} title={`Bandeira ${FLAG_NAMES[flag]}`} />}
