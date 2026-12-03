@@ -87,7 +87,7 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
     <div className="home">
       <div className="home-head">
         <h1>{tab === 'deck' ? 'Baralhos' : 'Tags'}</h1>
-        <span style={{ display: 'flex', gap: 8 }}>
+        <span className="top-actions">
           {onAdd && <button className="icon-btn" onClick={onAdd} aria-label="Adicionar card">＋</button>}
           {onBrowse && <button className="icon-btn" onClick={onBrowse} aria-label="Procurar">⌕</button>}
           {onStats && <button className="icon-btn" onClick={onStats} aria-label="Estatísticas">▥</button>}
@@ -108,7 +108,17 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
             {onAdd && <button className="pill-btn" onClick={onAdd}>＋ Adicionar card</button>}
             <button className="pill-btn" onClick={() => setNewDeck(true)}>＋ Novo baralho</button>
           </div>)}
+      <nav className="bottom-nav" aria-label="Navegação">
+        {onAdd && <button onClick={onAdd}><NavIcon d="M12 5v14M5 12h14" /><span>Adicionar</span></button>}
+        {onBrowse && <button onClick={onBrowse}><NavIcon d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4" /><span>Procurar</span></button>}
+        {onStats && <button onClick={onStats}><NavIcon d="M5 20V10M10 20V4M15 20v-7M20 20v-11" /><span>Estatísticas</span></button>}
+        <button onClick={onSettings}><NavIcon d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /><span>Ajustes</span></button>
+      </nav>
       {tab === 'deck' && <FilteredDeckList col={col} version={version + reload} onStudy={onStudy} />}
     </div>
   )
+}
+
+function NavIcon({ d }: { d: string }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 }
