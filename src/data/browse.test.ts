@@ -52,3 +52,17 @@ test('filtrado: salvar enfileira; apagar não mexe nos cards', async () => {
   expect(await db.cards.count()).toBe(2)
   await expect(saveFilteredDeck({ name: 'x', query: ' ', cardLimit: 1, sortBy: 'due' })).rejects.toThrow(/busca/)
 })
+
+test('oclusão: grupo novo cria cartão; grupo apagado leva o cartão junto', async () => {
+  const io: Notetype = { id: 'io', name: 'Oclusão', kind: 'image-occlusion', fieldNames: ['Oclusão', 'Imagem', 'Cabeçalho', 'Verso Extra'], templates: [{ name: 'O', front: '', back: '' }], css: '', extraFieldIndex: 3 }
+  await db.notetypes.put(io)
+  const r = (g: number) => `{{c${g}::image-occlusion:rect:left=.1:top=.1:width=.2:height=.2:oi=1}}`
+  await db.notes.put(note('n-io', [], { notetypeId: 'io', fields: [r(1) + '<br>' + r(2), '<img src="x.png">', '', ''] }))
+  await db.cards.bulkPut([card('io0', { noteId: 'n-io', ord: 0, deckId: 'go' }), card('io1', { noteId: 'n-io', ord: 1, deckId: 'go' })])
+  const n = (await db.notes.get('n-io'))!
+  const { newCards, removedCards } = await saveNote({ ...n, fields: [r(1) + '<br>' + r(3), n.fields[1], '', ''] })
+  expect(newCards.map((c) => [c.ord, c.deckId])).toEqual([[2, 'go']])
+  expect(removedCards).toEqual(['io1'])
+  expect(await db.cards.get('io1')).toBeUndefined()
+  expect(await db.outbox.where('[table+key]').equals(['cards', 'io1']).count()).toBe(1)
+})

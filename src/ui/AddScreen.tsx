@@ -5,6 +5,7 @@ import { db } from '../data/db'
 import { createDeck, createNote, ensureSubstitutionNotetype, findDuplicate } from '../data/create'
 import { FieldEditor, FormatBar } from './FieldEditor'
 import { TagEditor } from './NoteEditor'
+import { OcclusionEditor } from './OcclusionEditor'
 import type { Deck, Notetype } from '../core/model'
 
 const KEY = 'fc.addLast'
@@ -75,9 +76,7 @@ export function AddScreen({ onBack }: { onBack: () => void }) {
       const u = new Map<string, number>()
       const t = new Set<string>()
       notes.forEach((n) => { u.set(n.notetypeId, (u.get(n.notetypeId) ?? 0) + 1); n.tags.forEach((x) => t.add(x)) })
-      // oclusão de imagem ainda não tem editor: fica de fora
-      const usable = types.filter((x) => x.kind !== 'image-occlusion')
-        .sort((a, b) => (u.get(b.id) ?? 0) - (u.get(a.id) ?? 0) || collator.compare(a.name, b.name))
+      const usable = [...types].sort((a, b) => (u.get(b.id) ?? 0) - (u.get(a.id) ?? 0) || collator.compare(a.name, b.name))
       setNts(usable); setDecks(ds); setUsage(u); setAllTags([...t].sort(collator.compare))
       setNtId((cur) => usable.some((x) => x.id === cur) ? cur : usable[0]?.id ?? '')
       setDeckId((cur) => ds.some((d) => d.id === cur) ? cur : [...ds].sort((a, b) => collator.compare(a.name, b.name))[0]?.id ?? '')
@@ -142,7 +141,11 @@ export function AddScreen({ onBack }: { onBack: () => void }) {
         <div className="fields">
           {nt?.kind === 'cloze' && <p className="hint">Selecione o texto e toque em […] para esconder. Lacunas com o mesmo número aparecem juntas.</p>}
           {nt?.kind === 'substitution' && <p className="hint">Selecione a palavra certa e toque em a/b; depois troque "errado" pelas opções erradas, separadas por /.</p>}
-          {nt?.fieldNames.map((name, i) => (
+          {nt?.kind === 'image-occlusion' && (
+            <OcclusionEditor key={`occ:${nt.id}:${round}`} occlusion="" image=""
+              onChange={(occ, img) => setFields((f) => { const n = [...f]; n[0] = occ; n[1] = img; return n })} />
+          )}
+          {nt?.fieldNames.map((name, i) => nt.kind === 'image-occlusion' && i < 2 ? null : (
             <FieldEditor key={`${nt.id}:${round}:${i}`} label={name} html=""
               onChange={(h) => setFields((f) => { const n = [...f]; n[i] = h; return n })}
               onFocus={setTarget} onBlur={i === 0 ? () => void checkDup(fields[0] ?? '') : undefined} />

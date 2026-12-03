@@ -2,6 +2,7 @@ import { db } from './db'
 import { enqueue, notifyLocalChange, putInTx, putMediaAndEnqueue } from './sync/outbox'
 import { rememberMediaUrl } from './media'
 import { missingClozeOrds, type Collection } from '../core/search'
+import { occlusionOrds } from '../core/occlusionEdit'
 import type { Card, Flag, Note } from '../core/model'
 
 export async function loadCollection(): Promise<Collection> {
@@ -18,14 +19,21 @@ export async function loadCollection(): Promise<Collection> {
  * Grava a nota editada (mtime novo, para vencer na sincronização).
  * Numa omissão, cria os cartões das lacunas novas ({{c3::…}}) no mesmo baralho, como o Anki.
  */
-export async function saveNote(edited: Note, clock: () => number = Date.now): Promise<{ note: Note; newCards: Card[] }> {
+export async function saveNote(edited: Note, clock: () => number = Date.now): Promise<{ note: Note; newCards: Card[]; removedCards: string[] }> {
   const note: Note = { ...edited, mtime: clock() }
   let newCards: Card[] = []
+  let removedCards: string[] = []
   await db.transaction('rw', db.notes, db.cards, db.notetypes, db.outbox, async () => {
     const nt = await db.notetypes.get(note.notetypeId)
-    if (nt?.kind === 'cloze') {
+    if (nt?.kind === 'cloze' || nt?.kind === 'image-occlusion') {
       const existing = await db.cards.where('noteId').equals(note.id).toArray()
-      const missing = missingClozeOrds(note.fields[0] ?? '', existing.map((c) => c.ord))
+      const wanted = nt.kind === 'cloze' ? null : occlusionOrds(note.fields[0] ?? '')
+      const missing = wanted ? wanted.filter((o) => !existing.some((c) => c.ord === o)) : missingClozeOrds(note.fields[0] ?? '', existing.map((c) => c.ord))
+      // oclusão: o grupo apagado no editor leva o cartão junto (não sobra cartão sem área para perguntar)
+      if (wanted && wanted.length) {
+        removedCards = existing.filter((c) => !wanted.includes(c.ord)).map((c) => c.id)
+        if (removedCards.length) { await db.cards.bulkDelete(removedCards); await enqueue('cards', removedCards) }
+      }
       if (missing.length && existing.length) {
         const last = (await db.cards.toArray()).reduce((m, c) => Math.max(m, c.newPosition ?? 0), 0)
         newCards = missing.map((ord, i): Card => ({
@@ -39,7 +47,7 @@ export async function saveNote(edited: Note, clock: () => number = Date.now): Pr
     await putInTx('notes', [note])
   })
   notifyLocalChange()
-  return { note, newCards }
+  return { note, newCards, removedCards }
 }
 
 export type CardPatch = Partial<Pick<Card, 'flag' | 'suspended' | 'deckId'>>

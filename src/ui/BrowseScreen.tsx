@@ -241,8 +241,9 @@ export function BrowseScreen({ onBack, version = 0 }: { onBack: () => void; vers
     return [...s].sort(collator.compare)
   }, [col])
 
-  const onNote = useCallback((n: Note, newCards: Card[]) => setCol((c) => c && ({
-    ...c, notes: new Map(c.notes).set(n.id, n), cards: newCards.length ? [...c.cards, ...newCards] : c.cards,
+  const onNote = useCallback((n: Note, newCards: Card[], removed: string[] = []) => setCol((c) => c && ({
+    ...c, notes: new Map(c.notes).set(n.id, n),
+    cards: [...(removed.length ? c.cards.filter((x) => !removed.includes(x.id)) : c.cards), ...newCards],
   })), [])
   const onCards = useCallback((changed: Card[]) => setCol((c) => {
     if (!c) return c

@@ -17,6 +17,8 @@ export interface Session {
   updateCard(card: Card): void
   /** Nota editada durante o estudo (texto, tags): atualiza e refaz a fila. */
   updateNote(note: Note): void
+  /** Cartões apagados durante o estudo (ex.: área removida na oclusão). */
+  removeCards(ids: string[]): void
 }
 
 const fallbackCfg: DeckConfig = { id: 'default', learnSteps: [1, 10], relearnSteps: [10], newPerDay: 20, reviewsPerDay: 200, graduatingIvl: 1,
@@ -90,6 +92,14 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
     },
     updateNote(note) {
       noteMap.set(note.id, note)
+      recompute()
+    },
+    removeCards(ids) {
+      for (const id of ids) {
+        const idx = cards.findIndex((c) => c.id === id)
+        if (idx >= 0) cards.splice(idx, 1)
+        cardById.delete(id)
+      }
       recompute()
     },
   }

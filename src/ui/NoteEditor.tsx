@@ -8,6 +8,7 @@ import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
 import { FieldEditor, FormatBar } from './FieldEditor'
 import { loadCollapsed, saveCollapsed } from './browseColumns'
 import { RobotSeal } from './RobotSeal'
+import { OcclusionEditor } from './OcclusionEditor'
 import { linkHost, safeLink } from '../core/link'
 import type { Card, Flag, Note } from '../core/model'
 
@@ -80,7 +81,7 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
 
 export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onBack, backLabel = '‹ Lista', alwaysBack = false }: {
   card: Card; col: Collection; allTags: string[]
-  onNote: (n: Note, newCards: Card[]) => void; onCards: (c: Card[]) => void; onDeleted: (noteId: string, cardIds: string[]) => void
+  onNote: (n: Note, newCards: Card[], removedCards?: string[]) => void; onCards: (c: Card[]) => void; onDeleted: (noteId: string, cardIds: string[]) => void
   onBack: () => void
   /** texto do botão de voltar; no estudo ele aparece em qualquer tela */
   backLabel?: string; alwaysBack?: boolean
@@ -106,8 +107,8 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
     if (!isDirty) return
     latest.current.dirty = false
     setStatus('salvando')
-    const { note: saved, newCards } = await saveNote(d)
-    onNote(saved, newCards)
+    const { note: saved, newCards, removedCards } = await saveNote(d)
+    onNote(saved, newCards, removedCards)
     setStatus('salvo')
   }, [onNote])
 
@@ -145,7 +146,15 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
       </div>
       <FormatBar target={target} cloze={nt?.kind === 'cloze'} onChanged={() => {}} />
       <div className="fields">
-        {note.fields.map((f, i) => (
+        {nt?.kind === 'image-occlusion' && (
+          <OcclusionEditor occlusion={note.fields[0] ?? ''} image={note.fields[1] ?? ''}
+            onChange={(occ, img) => {
+              const fields = [...latest.current.draft.fields]
+              fields[0] = occ; fields[1] = img
+              change({ ...latest.current.draft, fields })
+            }} />
+        )}
+        {note.fields.map((f, i) => nt?.kind === 'image-occlusion' && i < 2 ? null : (
           <FieldEditor key={note.id + ':' + i} label={names[i] ?? `Campo ${i + 1}`} html={f}
             onChange={(h) => setField(i, h)} onFocus={setTarget} onBlur={() => { void flush() }}
             collapsed={collapsed.includes(names[i] ?? '')} onToggle={() => toggle(names[i] ?? `Campo ${i + 1}`)} />

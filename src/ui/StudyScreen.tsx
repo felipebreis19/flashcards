@@ -297,7 +297,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       {sheet === 'edit' && editCol && (
         <div className="edit-sheet" role="dialog" aria-label="Editar card">
           <NoteEditor key={s.current.noteId} card={s.current} col={editCol} allTags={allTags} backLabel="‹ Voltar ao card" alwaysBack
-            onNote={(n) => { void noteChanged(n) }}
+            onNote={(n, _added, removed) => { if (removed?.length) s.removeCards(removed); void noteChanged(n) }}
             onCards={(cs) => { const c = cs[0]; const prev = s.current?.id; if (c) { s.updateCard(c); setEditCol((x) => x && { ...x, cards: [c] }); if (c.suspended) setSheet(null); void afterChange(prev) } }}
             onDeleted={() => { setSheet(null); void afterChange(undefined) }}
             onBack={() => setSheet(null)} />

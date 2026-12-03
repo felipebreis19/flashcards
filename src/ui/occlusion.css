@@ -1,0 +1,14 @@
+.occ-editor { display: flex; flex-direction: column; gap: 8px; }
+.occ-stage { position: relative; display: inline-block; align-self: flex-start; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--r-sm); overflow: hidden; cursor: crosshair; }
+.occ-stage img { display: block; max-width: 100%; pointer-events: none; }
+.occ-rect { position: absolute; background: rgb(194 80 42 / 30%); border: 2px solid var(--acc); border-radius: 3px; cursor: move; touch-action: none; }
+.occ-rect.sel { background: rgb(194 80 42 / 45%); box-shadow: 0 0 0 2px var(--card); }
+.occ-rect.drawing { background: rgb(194 80 42 / 20%); border-style: dashed; pointer-events: none; }
+.occ-label { position: absolute; left: 3px; top: 1px; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 50%); pointer-events: none; }
+.occ-handle { position: absolute; right: -9px; bottom: -9px; width: 22px; height: 22px; border-radius: 50%; background: var(--acc); border: 2px solid #fff; cursor: nwse-resize; touch-action: none; }
+.occ-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 36px; }
+.occ-num { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 99px; padding: 2px 6px; }
+.occ-num button { background: none; border: none; color: var(--ink); font-size: 18px; width: 30px; height: 30px; }
+.occ-num b { min-width: 18px; text-align: center; }
+.occ-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.occ-empty { border: 1px dashed var(--line); border-radius: var(--r-md); padding: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; color: var(--mute); }

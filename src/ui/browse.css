@@ -111,7 +111,7 @@
   .browse-body, .browse[data-pane='filters'] .browse-body { grid-template-columns: minmax(0, 1fr); }
   .pane-list, .pane-editor, .browse[data-pane='filters'] .pane-filters { display: none; }
   .browse[data-pane='list'] .pane-list, .browse[data-pane='editor'] .pane-editor { display: block; }
-  .browse[data-pane='editor'] .browse-head, .browse[data-pane='editor'] .search-in, .browse[data-pane='editor'] .chips { display: none; }
+  .browse[data-pane='editor'] .browse-head, .browse[data-pane='editor'] > .search-in, .browse[data-pane='editor'] .chips { display: none; }
   .narrow-only { display: inline-block; }
   .col-menu { left: 0; right: auto; }
   .editor-top select { max-width: 150px; }

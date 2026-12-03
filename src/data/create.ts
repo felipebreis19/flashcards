@@ -1,6 +1,7 @@
 import { db } from './db'
 import { notifyLocalChange, putInTx } from './sync/outbox'
 import { clozeOrds } from '../core/render/cloze'
+import { occlusionOrds } from '../core/occlusionEdit'
 import { plainText, fold } from '../core/search'
 import type { Card, Deck, Note, Notetype } from '../core/model'
 
@@ -24,7 +25,7 @@ export async function ensureSubstitutionNotetype(): Promise<Notetype> {
 export function cardOrds(nt: Notetype, fields: string[]): number[] {
   if (nt.kind === 'cloze') return clozeOrds(fields[0] ?? '')
   if (nt.kind === 'substitution') return /\{\{s::[\s\S]*?\}\}/.test(fields[0] ?? '') ? [0] : []
-  if (nt.kind === 'image-occlusion') return []
+  if (nt.kind === 'image-occlusion') return /<img/i.test(fields[1] ?? '') ? occlusionOrds(fields[0] ?? '') : []
   return plainText(fields[0] ?? '') || /<img/i.test(fields[0] ?? '') ? [0] : []
 }
 
@@ -48,6 +49,7 @@ export async function createNote(input: NewNote, clock: () => number = Date.now)
   if (!ords.length) {
     throw new Error(nt.kind === 'cloze' ? 'Marque pelo menos uma omissão, como {{c1::texto}}.'
       : nt.kind === 'substitution' ? 'Marque pelo menos uma substituição, como {{s::*certo/errado}}.'
+      : nt.kind === 'image-occlusion' ? 'Escolha a imagem e marque pelo menos uma área para esconder.'
       : 'Preencha a frente do card.')
   }
   const now = clock()
