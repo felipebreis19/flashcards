@@ -79,6 +79,16 @@ test('comentário fica recolhido no verso', async () => {
   expect(screen.getByText('Até 2 semanas.')).toBeInTheDocument()
 })
 
+test('imagem dentro do comentário aparece no estudo', async () => {
+  await db.media.put({ name: 'tabela.png', data: new Uint8Array([1]).buffer, type: 'image/png' })
+  await db.notes.update('n-1', { comment: 'Resumo <img src="tabela.png" alt="tabela do resumo">' })
+  render(<StudyScreen scope={scope} onExit={() => {}} />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Comentário' }))
+  const img = await screen.findByAltText('tabela do resumo')
+  expect(img.getAttribute('src')).toMatch(/^blob:/)
+})
+
 test('modo de 2 botões mostra só Errei e Acertei, e a tecla 2 acerta', async () => {
   render(<StudyScreen scope={scope} onExit={() => {}} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Mostrar resposta' }))

@@ -34,6 +34,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [, force] = useState(0)
   const [note, setNote] = useState<Note | undefined>()
   const [html, setHtml] = useState('')
+  const [commentHtml, setCommentHtml] = useState('')
   const [revealed, setRevealed] = useState(false)
   const [showComment, setShowComment] = useState(settings.alwaysShowComment)
   const [showLink, setShowLink] = useState(settings.alwaysShowLink)
@@ -60,11 +61,12 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
 
   const load = useCallback(async (side: 'front' | 'back') => {
     const cur = session.current?.current
-    if (!cur) { setNote(undefined); setHtml(''); return }
+    if (!cur) { setNote(undefined); setHtml(''); setCommentHtml(''); return }
     const n = await db.notes.get(cur.noteId)
     const nt = n ? await db.notetypes.get(n.notetypeId) : undefined
     setNote(n)
     setHtml(n && nt ? await resolveMedia(renderCard(n, nt, cur.ord, side)) : '')
+    setCommentHtml(n?.comment.trim() ? await resolveMedia(n.comment) : '')
     if (side === 'front') shownAt.current = Date.now()
   }, [])
 
@@ -268,7 +270,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
               {note?.comment.trim() && <button className="comment-toggle" onClick={() => setShowComment((v) => !v)} aria-expanded={showComment}>Comentário</button>}
               {link && <button className="comment-toggle" onClick={() => setShowLink((v) => !v)} aria-expanded={showLink}>Link da questão</button>}
             </div>
-            {showComment && note?.comment.trim() && <div className="comment" dangerouslySetInnerHTML={{ __html: note.comment }} />}
+            {showComment && note?.comment.trim() && <div className="comment" dangerouslySetInnerHTML={{ __html: commentHtml }} />}
             {showLink && link && (
               <a className="q-link" href={link} target="_blank" rel="noopener noreferrer">
                 Abrir questão <span aria-hidden="true">↗</span><span className="q-host">{linkHost(link)}</span>
