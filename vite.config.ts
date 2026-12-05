@@ -24,8 +24,10 @@ export default defineConfig({
         short_name: 'Flashcards',
         lang: 'pt-BR',
         display: 'standalone',
-        theme_color: '#F6F1E7',
-        background_color: '#F6F1E7',
+        // o Chrome do Android pinta a barra de navegação de baixo só com esta cor (fica gravada na
+        // instalação; não muda com o tema). Escura porque o app é usado no modo escuro.
+        theme_color: '#17140F',
+        background_color: '#17140F',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
