@@ -4,6 +4,7 @@ import { db } from '../data/db'
 import { startSession, type Session } from '../data/study'
 import { renderCard } from '../core/render'
 import { resolveMedia } from '../data/media'
+import { softWrap } from './softWrap'
 import { loadSettings } from './settings'
 import { RobotSeal } from './RobotSeal'
 import type { Scope } from '../core/queue'
@@ -70,8 +71,8 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     const n = await db.notes.get(cur.noteId)
     const nt = n ? await db.notetypes.get(n.notetypeId) : undefined
     setNote(n)
-    setHtml(n && nt ? await resolveMedia(renderCard(n, nt, cur.ord, side)) : '')
-    setCommentHtml(n?.comment.trim() ? await resolveMedia(n.comment) : '')
+    setHtml(n && nt ? softWrap(await resolveMedia(renderCard(n, nt, cur.ord, side))) : '')
+    setCommentHtml(n?.comment.trim() ? softWrap(await resolveMedia(n.comment)) : '')
     if (side === 'front') shownAt.current = Date.now()
   }, [])
 

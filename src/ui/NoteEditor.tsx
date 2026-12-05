@@ -3,6 +3,7 @@ import './browse.css'
 import './study.css'
 import { deleteNote, saveNote, updateCards } from '../data/browse'
 import { resolveMedia } from '../data/media'
+import { softWrap } from './softWrap'
 import { renderCard } from '../core/render'
 import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
 import { FieldEditor, FormatBar } from './FieldEditor'
@@ -51,9 +52,9 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
   const [commentHtml, setCommentHtml] = useState('')
   const [zoom, setZoom] = useState<string | null>(null)
   const openZoom = (e: { target: EventTarget | null }) => { const h = zoomHtmlFrom(e.target); if (h) setZoom(h) }
-  useEffect(() => { resolveMedia(note.comment).then(setCommentHtml) }, [note.comment])
+  useEffect(() => { resolveMedia(note.comment).then((h) => setCommentHtml(softWrap(h))) }, [note.comment])
   useEffect(() => {
-    if (nt) resolveMedia(renderCard(note, nt, card.ord, side)).then(setHtml)
+    if (nt) resolveMedia(renderCard(note, nt, card.ord, side)).then((h) => setHtml(softWrap(h)))
   }, [note, nt, card.ord, side])
   return (
     <div className="preview-back" onClick={onClose}>

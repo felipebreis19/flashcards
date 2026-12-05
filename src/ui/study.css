@@ -29,7 +29,15 @@
 .q-link { display: inline-flex; align-items: baseline; gap: 6px; align-self: flex-start; color: var(--acc); font-size: 15px; text-decoration: none; border-bottom: 1px solid var(--chip-border); padding-bottom: 1px; }
 .q-link .q-host { color: var(--mute); font-size: 13px; margin-left: 4px; }
 .comment-toggle { align-self: flex-start; background: none; border: 1px solid var(--line); color: var(--mute); border-radius: 99px; padding: 4px 12px; font-size: 13px; }
-.comment { font-size: 15px; color: var(--ink); background: var(--bg); border-radius: var(--r-sm); padding: 10px 12px; }
+.comment { font-size: 15px; color: var(--ink); background: var(--bg); border-radius: var(--r-sm); padding: 10px 12px; overflow-wrap: anywhere; }
+/* card e comentário nunca passam da largura da tela */
+.extras, .comment, .card-body { min-width: 0; max-width: 100%; }
+.card-body :not(.fc-io-mask), .comment :not(.fc-io-mask) { max-width: 100%; }
+.card-body pre, .comment pre { white-space: pre-wrap; }
+.comment img { height: auto; }
+.card-body table, .comment table { display: block; overflow-x: auto; width: max-content !important; max-width: 100%; }
+.card-body ul, .card-body ol, .comment ul, .comment ol { padding-left: 1.25em; margin: .25em 0; }
+.card-body li ul, .card-body li ol, .comment li ul, .comment li ol, .card-body ul ul, .comment ul ul { padding-left: 1.1em; }
 .show-answer { background: var(--btn); color: var(--btn-ink); border: none; padding: 16px 20px; border-radius: var(--r-lg); font-size: 17px; font-style: italic; font-weight: 500; letter-spacing: .015em;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%), 0 6px 18px -10px rgb(30 27 22 / 55%); transition: transform .12s ease, box-shadow .12s ease; }
 .show-answer::after { content: ''; display: block; width: 26px; height: 1px; background: var(--acc); margin: 7px auto 0; opacity: .9; }
