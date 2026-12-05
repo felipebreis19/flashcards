@@ -66,6 +66,13 @@ export async function updateCards(ids: string[], patch: CardPatch, clock: () => 
 
 export const setFlag = (ids: string[], flag: Flag) => updateCards(ids, { flag })
 
+/** Suspende ou reativa todos os cartões da nota (todas as omissões/oclusões juntas). */
+export async function setNoteSuspended(noteId: string, suspended: boolean, clock: () => number = Date.now): Promise<{ cards: Card[]; before: Card[] }> {
+  const before = await db.cards.where('noteId').equals(noteId).toArray()
+  const cards = await updateCards(before.map((c) => c.id), { suspended }, clock)
+  return { cards, before }
+}
+
 /** Apaga a nota e todos os cartões dela (o histórico de revisões fica). */
 export async function deleteNote(noteId: string): Promise<string[]> {
   let cardIds: string[] = []

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './browse.css'
 import './study.css'
-import { deleteNote, saveNote, updateCards } from '../data/browse'
+import { deleteNote, saveNote, setNoteSuspended, updateCards } from '../data/browse'
 import { resolveMedia } from '../data/media'
 import { softWrap } from './softWrap'
 import { renderCard } from '../core/render'
@@ -133,6 +133,7 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
     change({ ...latest.current.draft, fields })
   }
   const patchCard = async (p: Parameters<typeof updateCards>[1]) => onCards(await updateCards([card.id], p))
+  const siblings = col.cards.filter((c) => c.noteId === card.noteId).length
   const names = nt?.fieldNames ?? note.fields.map((_, i) => `Campo ${i + 1}`)
 
   return (
@@ -180,7 +181,7 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
         <TagEditor tags={draft.tags} all={allTags} onChange={(tags) => { change({ ...latest.current.draft, tags }); }} />
       </div>
       <div className="editor-foot">
-        <label className="check"><input type="checkbox" checked={card.suspended} onChange={(e) => patchCard({ suspended: e.target.checked })} /> Suspenso</label>
+        <label className="check"><input type="checkbox" checked={card.suspended} onChange={async (e) => onCards((await setNoteSuspended(card.noteId, e.target.checked)).cards)} /> Suspenso{siblings > 1 ? ` (todos os ${siblings} cards da nota)` : ''}</label>
         <label className="check"><input type="checkbox" checked={draft.claudeSeal} onChange={(e) => change({ ...latest.current.draft, claudeSeal: e.target.checked })} /> Selo do Claude</label>
         <span className="save-status" aria-live="polite">{status === 'salvo' ? 'salvo ✓' : status === 'salvando' ? 'salvando…' : 'editando…'}</span>
         {confirmDel

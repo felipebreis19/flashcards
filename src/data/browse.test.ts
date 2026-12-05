@@ -1,5 +1,5 @@
 import { db, resetDb } from './db'
-import { deleteNote, loadCollection, saveNote, updateCards } from './browse'
+import { deleteNote, loadCollection, saveNote, setNoteSuspended, updateCards } from './browse'
 import { card, note } from '../test/fixtures'
 import type { Notetype } from '../core/model'
 
@@ -65,4 +65,15 @@ test('oclusão: grupo novo cria cartão; grupo apagado leva o cartão junto', as
   expect(removedCards).toEqual(['io1'])
   expect(await db.cards.get('io1')).toBeUndefined()
   expect(await db.outbox.where('[table+key]').equals(['cards', 'io1']).count()).toBe(1)
+})
+
+test('suspender uma omissão suspende todos os cartões da mesma nota, e só eles', async () => {
+  await db.cards.bulkPut([card('a2', { noteId: 'n-a', ord: 1 }), card('a3', { noteId: 'n-a', ord: 2 })])
+  const { cards, before } = await setNoteSuspended('n-a', true, () => 9)
+  expect(cards.map((c) => c.id).sort()).toEqual(['a', 'a2', 'a3'])
+  expect(before.every((c) => !c.suspended)).toBe(true)
+  for (const id of ['a', 'a2', 'a3']) expect((await db.cards.get(id))!.suspended).toBe(true)
+  expect((await db.cards.get('z'))!.suspended).toBe(false)
+  await setNoteSuspended('n-a', false)
+  expect((await db.cards.get('a3'))!.suspended).toBe(false)
 })

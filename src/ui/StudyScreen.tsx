@@ -9,7 +9,7 @@ import { loadSettings } from './settings'
 import { RobotSeal } from './RobotSeal'
 import type { Scope } from '../core/queue'
 import type { Card, Ease, Flag, Note } from '../core/model'
-import { saveNote, updateCards } from '../data/browse'
+import { saveNote, setNoteSuspended, updateCards } from '../data/browse'
 import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
 import { NoteEditor, TagEditor } from './NoteEditor'
 import { StarMark } from './StarMark'
@@ -113,7 +113,23 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     setSheet(null)
   }, [changeCard, showToast])
 
-  const suspend = useCallback(() => changeCard({ suspended: true }, 'Card suspenso'), [changeCard])
+  // suspende a nota inteira: todas as omissões/oclusões do mesmo card saem juntas
+  const suspend = useCallback(async () => {
+    const s = session.current
+    const cur = s?.current
+    if (!s || !cur) return
+    const { cards, before } = await setNoteSuspended(cur.noteId, true)
+    cards.forEach((c) => s.updateCard(c))
+    await afterChange(cur.id)
+    showToast(cards.length > 1 ? `${cards.length} cards da nota suspensos` : 'Card suspenso', async () => {
+      for (const v of [true, false]) {
+        const ids = before.filter((c) => c.suspended === v).map((c) => c.id)
+        if (ids.length) (await updateCards(ids, { suspended: v })).forEach((c) => s.updateCard(c))
+      }
+      setToast(null)
+      await afterChange(undefined)
+    })
+  }, [afterChange, showToast])
 
   const openSheet = useCallback(async (kind: 'edit' | 'tags' | 'flag') => {
     const cur = session.current?.current
@@ -124,7 +140,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     notes.forEach((n) => n.tags.forEach((t) => tags.add(t)))
     setAllTags([...tags].sort((a, b) => a.localeCompare(b, 'pt-BR')))
     if (kind === 'edit') {
-      setEditCol({ cards: [cur], notes: new Map(notes.map((n) => [n.id, n])), notetypes: new Map(notetypes.map((n) => [n.id, n])), decks: new Map(decks.map((d) => [d.id, d])) })
+      setEditCol({ cards: await db.cards.where('noteId').equals(cur.noteId).toArray(), notes: new Map(notes.map((n) => [n.id, n])), notetypes: new Map(notetypes.map((n) => [n.id, n])), decks: new Map(decks.map((d) => [d.id, d])) })
     }
     setSheet(kind)
   }, [])
@@ -307,7 +323,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
         <div className="edit-sheet" role="dialog" aria-label="Editar card">
           <NoteEditor key={s.current.noteId} card={s.current} col={editCol} allTags={allTags} backLabel="‹ Voltar ao card" alwaysBack
             onNote={(n, _added, removed) => { if (removed?.length) s.removeCards(removed); void noteChanged(n) }}
-            onCards={(cs) => { const c = cs[0]; const prev = s.current?.id; if (c) { s.updateCard(c); setEditCol((x) => x && { ...x, cards: [c] }); if (c.suspended) setSheet(null); void afterChange(prev) } }}
+            onCards={(cs) => { const prev = s.current?.id; const c = cs.find((x) => x.id === prev) ?? cs[0]; if (c) { cs.forEach((x) => s.updateCard(x)); setEditCol((x) => x && { ...x, cards: x.cards.map((y) => cs.find((z) => z.id === y.id) ?? y) }); if (c.suspended) setSheet(null); void afterChange(prev) } }}
             onDeleted={() => { setSheet(null); void afterChange(undefined) }}
             onBack={() => setSheet(null)} />
         </div>
