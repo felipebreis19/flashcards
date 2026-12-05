@@ -160,7 +160,7 @@ describe('ações rápidas no estudo', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Suspender só este' }))
     await waitFor(async () => expect((await db.cards.get('1'))!.suspended).toBe(true))
     expect((await db.cards.get('1b'))!.suspended).toBe(false)
-    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
     await waitFor(async () => expect((await db.cards.get('1'))!.suspended).toBe(false))
     await screen.findByText(/depressão pós-parto/)
     await userEvent.click(screen.getByRole('button', { name: 'Suspender' }))
