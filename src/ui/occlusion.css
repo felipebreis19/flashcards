@@ -20,3 +20,7 @@
 .occ-zoom button:disabled { opacity: .4; }
 .occ-zoom .occ-zoom-pct { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 56px; }
 .occ-zoom .mute { font-size: 12px; }
+.occ-zoom .occ-view { font-size: 13px; }
+.occ-zoom .occ-view.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.occ-viewport.view-only .occ-stage, .occ-viewport.view-only .occ-rect { cursor: grab; }
+.occ-viewport.view-only .occ-handle { display: none; }

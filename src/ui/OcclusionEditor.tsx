@@ -33,6 +33,9 @@ export function OcclusionEditor({ occlusion, image, onChange }: {
   const fileRef = useRef<HTMLInputElement>(null)
   const vp = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(1)
+  /** modo só ver: um dedo move a imagem, dois dedos dão zoom; não desenha nem mexe nos retângulos */
+  const [viewOnly, setViewOnly] = useState(false)
+  const pan = useRef<{ x: number; y: number } | null>(null)
   const [baseW, setBaseW] = useState(0)
   const pts = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{ d0: number; z0: number; cx: number; cy: number } | null>(null)
@@ -97,6 +100,7 @@ export function OcclusionEditor({ occlusion, image, onChange }: {
     box.current.setPointerCapture(e.pointerId)
     pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pts.current.size >= 2) {
+      pan.current = null
       // segundo dedo: cancela o desenho/arrasto e vira zoom
       if (drag && drag.kind !== 'draw') setShapes((cur) => { const n = [...cur]; n[drag.idx] = drag.orig; return n })
       setDrag(null)
@@ -104,6 +108,7 @@ export function OcclusionEditor({ occlusion, image, onChange }: {
       return
     }
     if (pinch.current) return
+    if (viewOnly) { pan.current = { x: e.clientX, y: e.clientY }; return }
     const p = pos(e)
     if (!target) { setSel(null); setDrag({ kind: 'draw', x0: p.x, y0: p.y, x: p.x, y: p.y }); return }
     setSel(target.idx)
@@ -125,6 +130,12 @@ export function OcclusionEditor({ occlusion, image, onChange }: {
       else setZoom(nz)
       return
     }
+    if (pan.current) {
+      const el = vp.current
+      if (el) { el.scrollLeft -= e.clientX - pan.current.x; el.scrollTop -= e.clientY - pan.current.y }
+      pan.current = { x: e.clientX, y: e.clientY }
+      return
+    }
     if (!drag) return
     const p = pos(e)
     if (drag.kind === 'draw') { setDrag({ ...drag, x: p.x, y: p.y }); return }
@@ -137,6 +148,7 @@ export function OcclusionEditor({ occlusion, image, onChange }: {
   }
   const up = (e: RPointerEvent) => {
     pts.current.delete(e.pointerId)
+    if (pts.current.size === 0) pan.current = null
     if (pinch.current) {
       // só volta a desenhar depois de tirar todos os dedos
       if (pts.current.size === 0) pinch.current = null
@@ -203,15 +215,17 @@ export function OcclusionEditor({ occlusion, image, onChange }: {
                     </span>
                     <button type="button" className="pill-btn danger-pill" onClick={remove}>Apagar retângulo</button>
                   </>
-                : <span className="hint">Arraste sobre a imagem para esconder uma área. Toque num retângulo para editar.</span>}
+                : <span className="hint">{viewOnly ? 'Modo só ver: nada é alterado. Toque em "Só ver" de novo para voltar a editar.' : 'Arraste sobre a imagem para esconder uma área. Toque num retângulo para editar.'}</span>}
             </div>
             <div className="occ-zoom" role="group" aria-label="Zoom da imagem">
               <button type="button" onClick={() => zoomAt(zoom / 1.5)} disabled={zoom <= 1} aria-label="Afastar">−</button>
               <button type="button" className="occ-zoom-pct" onClick={() => zoomAt(1)} aria-label="Tamanho normal">{Math.round(zoom * 100)}%</button>
               <button type="button" onClick={() => zoomAt(zoom * 1.5)} disabled={zoom >= ZMAX} aria-label="Aproximar">＋</button>
-              <span className="mute">dois dedos: aproximar e mover</span>
+              <button type="button" className={'occ-view' + (viewOnly ? ' on' : '')} aria-pressed={viewOnly}
+                onClick={() => { setViewOnly((v) => !v); setSel(null) }}>{viewOnly ? '✋ Só ver (ligado)' : '✋ Só ver'}</button>
+              <span className="mute">{viewOnly ? 'um dedo move, dois dedos dão zoom' : 'dois dedos: aproximar e mover'}</span>
             </div>
-            <div className={'occ-viewport' + (zoom > 1 ? ' zoomed' : '')} ref={vp}>
+            <div className={'occ-viewport' + (zoom > 1 ? ' zoomed' : '') + (viewOnly ? ' view-only' : '')} ref={vp}>
             <div className="occ-stage" ref={box} onPointerDown={(e) => down(e, null)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
               <img src={src} alt="Imagem do card" draggable={false} onLoad={measure}
                 style={zoom > 1 && baseW ? { width: baseW * zoom, maxWidth: 'none' } : undefined} />
