@@ -19,5 +19,6 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
+html { background: var(--bg); }
 body { background: var(--bg); color: var(--ink); font-family: 'Fraunces', Georgia, serif; -webkit-font-smoothing: antialiased; }
 button { font-family: inherit; cursor: pointer; }

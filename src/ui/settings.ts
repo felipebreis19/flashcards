@@ -32,7 +32,21 @@ export function saveSettings(s: UiSettings): void {
   try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* storage indisponível */ }
 }
 
+const BG = { light: '#F6F1E7', dark: '#17140F' }
+let systemListener: (() => void) | null = null
+
 export function applyColorMode(mode: ColorMode): void {
-  const dark = mode === 'dark' || (mode === 'system' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.mode = dark ? 'dark' : 'light'
+  const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
+  const dark = mode === 'dark' || (mode === 'system' && !!mq?.matches)
+  const root = document.documentElement
+  root.dataset.mode = dark ? 'dark' : 'light'
+  // barras do sistema (status em cima, navegação embaixo) e bordas da tela na cor do tema
+  root.style.colorScheme = dark ? 'dark' : 'light'
+  root.style.backgroundColor = dark ? BG.dark : BG.light
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta) }
+  meta.content = dark ? BG.dark : BG.light
+  // no modo "sistema", acompanha quando o celular troca de claro para escuro
+  if (systemListener) { mq?.removeEventListener?.('change', systemListener); systemListener = null }
+  if (mode === 'system' && mq) { systemListener = () => applyColorMode('system'); mq.addEventListener?.('change', systemListener) }
 }
