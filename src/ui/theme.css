@@ -3,6 +3,16 @@
 @import '@fontsource/fraunces/400-italic.css';
 @import '@fontsource/fraunces/500-italic.css';
 
+/* só o algarismo 8 vem da Source Serif 4: bolinha de baixo maior que a de cima */
+@font-face { font-family: 'Oito'; font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0038;
+  src: url('@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Oito'; font-style: italic; font-weight: 400; font-display: swap; unicode-range: U+0038;
+  src: url('@fontsource/source-serif-4/files/source-serif-4-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Oito'; font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0038;
+  src: url('@fontsource/source-serif-4/files/source-serif-4-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Oito'; font-style: italic; font-weight: 500; font-display: swap; unicode-range: U+0038;
+  src: url('@fontsource/source-serif-4/files/source-serif-4-latin-500-italic.woff2') format('woff2'); }
+
 :root, [data-mode='light'] {
   --bg: #F6F1E7; --card: #FFFDF8; --line: #E4DCCB; --ink: #1E1B16; --mute: #7A6F60; --acc: #C2502A;
   --chip: #F3E6D8; --chip-border: #D9B49A; --chip-ink: #7A3519; --pill: #EFE4D2; --pill-ink: #8A3D1E;
@@ -20,5 +30,5 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
 html { background: var(--bg); }
-body { background: var(--bg); color: var(--ink); font-family: 'Fraunces', Georgia, serif; -webkit-font-smoothing: antialiased; }
+body { background: var(--bg); color: var(--ink); font-family: 'Oito', 'Fraunces', Georgia, serif; -webkit-font-smoothing: antialiased; }
 button { font-family: inherit; cursor: pointer; }
