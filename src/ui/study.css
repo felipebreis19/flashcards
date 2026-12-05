@@ -60,3 +60,7 @@
 [data-zoomed] .card, [data-zoomed] .edit-sheet * { overscroll-behavior: auto; }
 [data-zoomed] .study { height: auto; min-height: 100dvh; overflow: visible; }
 [data-zoomed] .card { flex: none; overflow: visible; }
+
+/* um pouco de ar entre os itens das listas */
+.card-body li + li, .comment li + li { margin-top: .35em; }
+.card-body li > ul, .card-body li > ol, .comment li > ul, .comment li > ol, .card-body ul > ul, .comment ul > ul { margin-top: .35em; }
