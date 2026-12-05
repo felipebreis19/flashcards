@@ -137,6 +137,20 @@ describe('ações rápidas no estudo', () => {
     expect(await screen.findByText(/depressão pós-parto/)).toBeInTheDocument()
   })
 
+  test('Voltar traz o card anterior de volta, uma vez só', async () => {
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    const voltar = screen.getByRole('button', { name: 'Voltar ao card anterior' })
+    expect(voltar).toBeDisabled()
+    await userEvent.keyboard(' ')
+    await userEvent.keyboard('3')
+    await screen.findByText('Pergunta dois')
+    await userEvent.click(voltar)
+    expect(await screen.findByText(/depressão pós-parto/)).toBeInTheDocument()
+    await waitFor(() => expect(voltar).toBeDisabled())
+    expect(await db.revlog.count()).toBe(0)
+  })
+
   test('nota com vários cards: pergunta se suspende só este ou todos', async () => {
     await db.cards.put(card('1b', { noteId: 'n-1', ord: 1, newPosition: 9 }))
     render(<StudyScreen scope={scope} onExit={() => {}} />)

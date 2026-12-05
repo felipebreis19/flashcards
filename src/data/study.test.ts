@@ -62,3 +62,22 @@ test('mudar a retenção enfileira as opções de baralho', async () => {
   await setDesiredRetention(0.85)
   expect((await db.outbox.toArray()).map((e) => `${e.table}:${e.key}`)).toEqual(['deckConfigs:cfg'])
 })
+
+test('voltar desfaz só a última resposta, uma vez', async () => {
+  const s = await startSession({ kind: 'deck', deckName: 'Cards do Sucesso' }, () => now)
+  expect(s.canUndo).toBe(false)
+  await s.answer(1)
+  expect(s.canUndo).toBe(true)
+  const logId = (await db.revlog.toArray())[0].id
+  expect(await s.undo()).toBe(true)
+  expect(s.current?.id).toBe('r')
+  expect(s.doneInSession).toBe(0)
+  expect(s.counts.review).toBe(1)
+  expect(await db.revlog.count()).toBe(0)
+  expect(await db.cards.get('r')).toMatchObject({ state: 'review', ivl: 5, dueDay: studyDay(now) })
+  expect(await db.outbox.where('[table+key]').equals(['revlog', logId]).count()).toBe(1)
+  expect(s.canUndo).toBe(false)
+  expect(await s.undo()).toBe(false)
+  await s.answer(3)
+  expect((await db.cards.get('r'))!.ivl).toBeGreaterThan(5)
+})

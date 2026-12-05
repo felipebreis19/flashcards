@@ -13,6 +13,10 @@ export interface Session {
   doneInSession: number
   /** timeMs: tempo gasto no card (limitado a 60 s, como no Anki) */
   answer(ease: Ease, timeMs?: number): Promise<void>
+  /** Há uma resposta para desfazer (só a última, uma vez). */
+  readonly canUndo: boolean
+  /** Desfaz a última resposta: o card volta como estava e a revisão é apagada. */
+  undo(): Promise<boolean>
   /** Card mudou fora da sessão (bandeira, suspenso, baralho): atualiza e refaz a fila. */
   updateCard(card: Card): void
   /** Nota editada durante o estudo (texto, tags): atualiza e refaz a fila. */
@@ -43,6 +47,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
     done.set(deckId, d)
   }
   let lastLogId = 0
+  let last: { before: Card; logId: number } | null = null
   let busy = false
   // baralho filtrado: seleção feita uma vez no início da sessão, como no Anki
   const answered = new Set<string>()
@@ -55,6 +60,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
 
   const session: Session = {
     scope, current: null, counts: { new: 0, learning: 0, review: 0 }, doneInSession: 0,
+    get canUndo() { return last !== null },
     async answer(ease, timeMs = 0) {
       const cur = session.current
       if (!cur || busy) return
@@ -80,7 +86,37 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       done.set(card.deckId, d)
       session.doneInSession++
       answered.add(card.id)
+      last = { before: cur, logId: log.id }
       recompute()
+      } finally { busy = false }
+    },
+    async undo() {
+      const u = last
+      if (!u || busy) return false
+      busy = true
+      try {
+      last = null
+      const restored: Card = { ...u.before, mtime: Math.max(clock(), (u.before.mtime ?? 0) + 1) }
+      await db.transaction('rw', db.cards, db.revlog, db.outbox, async () => {
+        await putInTx('cards', [restored])
+        await db.revlog.delete(u.logId)
+        await enqueue('revlog', [u.logId])
+      })
+      notifyLocalChange()
+      const idx = cards.findIndex((c) => c.id === restored.id)
+      if (idx >= 0) cards[idx] = restored
+      else cards.push(restored)
+      cardById.set(restored.id, restored)
+      const d = done.get(restored.deckId)
+      if (d) {
+        if (u.before.state === 'new') d.newDone = Math.max(0, d.newDone - 1)
+        else if (u.before.state === 'review') d.revDone = Math.max(0, d.revDone - 1)
+      }
+      session.doneInSession = Math.max(0, session.doneInSession - 1)
+      answered.delete(restored.id)
+      recompute()
+      session.current = restored
+      return true
       } finally { busy = false }
     },
     updateCard(card) {
@@ -95,6 +131,7 @@ export async function startSession(scope: Scope, clock: () => number = Date.now)
       recompute()
     },
     removeCards(ids) {
+      if (last && ids.includes(last.before.id)) last = null
       for (const id of ids) {
         const idx = cards.findIndex((c) => c.id === id)
         if (idx >= 0) cards.splice(idx, 1)

@@ -197,6 +197,20 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     force((x) => x + 1)
   }, [revealed, load])
 
+  // volta ao card anterior (só a última resposta, uma vez)
+  const undoAnswer = useCallback(async () => {
+    const s = session.current
+    if (!s?.canUndo) return
+    if (!(await s.undo())) return
+    setSheet(null)
+    setRevealed(false)
+    setShowComment(settings.alwaysShowComment)
+    setShowLink(settings.alwaysShowLink)
+    await load('front')
+    force((x) => x + 1)
+    showToast('Resposta desfeita')
+  }, [load, showToast])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
@@ -207,13 +221,14 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       if (e.key === 'e' || e.key === 'E') { e.preventDefault(); openSheet('edit'); return }
       if (e.key === 't' || e.key === 'T') { e.preventDefault(); openSheet('tags'); return }
       if (e.key === '@') { e.preventDefault(); suspend(); return }
+      if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); void undoAnswer(); return }
       if (!revealed && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); reveal() }
       else if (revealed && settings.gradeButtons === 2 && ['1', '2', '3', '4'].includes(e.key)) answer(e.key === '1' ? 1 : 3)
       else if (revealed && ['1', '2', '3', '4'].includes(e.key)) answer(Number(e.key) as Ease)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, reveal, answer, settings.gradeButtons, sheet, setFlag, openSheet, suspend, zoom])
+  }, [revealed, reveal, answer, settings.gradeButtons, sheet, setFlag, openSheet, suspend, undoAnswer, zoom])
 
   const s = session.current
   // cada card novo começa do topo; a sombra embaixo some quando não há mais nada para rolar
@@ -262,6 +277,8 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       </div>
       {settings.showProgressBar && <div className="progress" data-testid="progress"><div style={{ width: `${pct}%` }} /></div>}
       <div className="study-tools" role="toolbar" aria-label="Ações do card">
+        <button onClick={undoAnswer} disabled={!s.canUndo} aria-label="Voltar ao card anterior" title="Voltar ao card anterior (Z)">
+          <ToolIcon d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" /><span className="lbl">Voltar</span></button>
         <button onClick={() => openSheet('edit')} aria-label="Editar" title="Editar (E)"><ToolIcon d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /><span className="lbl">Editar</span></button>
         <button onClick={() => openSheet('tags')} aria-label="Tags" title="Tags (T)"><ToolIcon d="M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01" /><span className="lbl">Tags</span></button>
         <button onClick={() => openSheet('flag')} aria-label="Bandeira" title="Bandeira (Ctrl+1…7)" aria-expanded={sheet === 'flag'}>
