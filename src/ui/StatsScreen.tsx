@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useBack } from './back'
 import './home.css'
 import './stats.css'
 import { db } from '../data/db'
@@ -18,6 +19,7 @@ interface Data { cards: Card[]; notes: Map<string, Note>; revlog: RevlogEntry[];
 export function StatsScreen({ onBack }: { onBack: () => void }) {
   const [data, setData] = useState<Data | null>(null)
   const [area, setArea] = useState<string | null>(null)
+  useBack(area !== null, () => setArea(null))
 
   useEffect(() => {
     Promise.all([db.cards.toArray(), db.notes.toArray(), db.revlog.toArray(), db.deckConfigs.toArray()]).then(([cards, notes, revlog, cfgs]) =>

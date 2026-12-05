@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { resolveMedia, unresolveMedia } from '../data/media'
 import { storePastedImage } from '../data/browse'
 import { plainText } from '../core/search'
+import { ZoomViewer } from './ZoomViewer'
 
 /**
  * Campo de texto rico (contentEditable). Não é controlado pelo React: o HTML entra quando
@@ -17,6 +18,7 @@ export function FieldEditor({ label, html, onChange, onFocus, onBlur, collapsed 
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const typed = useRef(false)
+  const [zoom, setZoom] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     const el = ref.current
@@ -50,7 +52,9 @@ export function FieldEditor({ label, html, onChange, onFocus, onBlur, collapsed 
         : <div className="field-label">{label}</div>}
       {collapsed && <button type="button" className="field-summary" onClick={onToggle}>{plainText(html) || 'vazio'}</button>}
       <div ref={ref} hidden={collapsed} className="field-input card-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label}
-        onInput={emit} onPaste={onPaste} onFocus={() => ref.current && onFocus?.(ref.current)} onBlur={onBlur} />
+        onInput={emit} onPaste={onPaste} onFocus={() => ref.current && onFocus?.(ref.current)} onBlur={onBlur}
+        onClick={(e) => { if (e.target instanceof HTMLImageElement) setZoom(e.target.outerHTML) }} />
+      {zoom && <ZoomViewer html={zoom} onClose={() => setZoom(null)} />}
     </div>
   )
 }

@@ -12,3 +12,11 @@
 .occ-num b { min-width: 18px; text-align: center; }
 .occ-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .occ-empty { border: 1px dashed var(--line); border-radius: var(--r-md); padding: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; color: var(--mute); }
+.occ-viewport { align-self: stretch; max-width: 100%; display: flex; }
+.occ-viewport.zoomed { overflow: auto; max-height: 70dvh; border: 1px solid var(--line); border-radius: var(--r-sm); overscroll-behavior: contain; }
+.occ-viewport.zoomed .occ-stage { max-width: none; flex: none; border-radius: 0; }
+.occ-zoom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.occ-zoom button { background: none; border: 1px solid var(--line); color: var(--ink); min-width: 36px; height: 32px; border-radius: var(--r-sm); font-size: 17px; padding: 0 8px; }
+.occ-zoom button:disabled { opacity: .4; }
+.occ-zoom .occ-zoom-pct { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 56px; }
+.occ-zoom .mute { font-size: 12px; }

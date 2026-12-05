@@ -14,6 +14,8 @@ import { NoteEditor, TagEditor } from './NoteEditor'
 import { StarMark } from './StarMark'
 import { linkHost, safeLink } from '../core/link'
 import './browse.css'
+import { ZoomViewer, zoomHtmlFrom } from './ZoomViewer'
+import { useBack } from './back'
 
 const AREAS = ['GO', 'CIR', 'CM', 'PED', 'PREV']
 
@@ -44,6 +46,9 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [editCol, setEditCol] = useState<Collection | null>(null)
   const [allTags, setAllTags] = useState<string[]>([])
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
+  const [zoom, setZoom] = useState<string | null>(null)
+  useBack(sheet !== null, () => setSheet(null))
+  const openZoom = (e: { target: EventTarget | null }) => { const h = zoomHtmlFrom(e.target); if (h) setZoom(h) }
   const toastTimer = useRef<number | undefined>(undefined)
   const showToast = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(toastTimer.current)
@@ -167,6 +172,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
+      if (zoom) { if (e.key === 'Escape') { e.preventDefault(); setZoom(null) } return }
       if (e.key === 'Escape' && sheet) { e.preventDefault(); setSheet(null); return }
       if (sheet === 'edit') return
       if ((e.ctrlKey || e.metaKey) && /^[1-7]$/.test(e.key)) { e.preventDefault(); setFlag(Number(e.key) as Flag); return }
@@ -179,7 +185,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [revealed, reveal, answer, settings.gradeButtons, sheet, setFlag, openSheet, suspend])
+  }, [revealed, reveal, answer, settings.gradeButtons, sheet, setFlag, openSheet, suspend, zoom])
 
   const s = session.current
   // cada card novo começa do topo; a sombra embaixo some quando não há mais nada para rolar
@@ -263,14 +269,14 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
             </button>
           </span>
         </div>
-        <div className="card-body" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="card-body" onClick={openZoom} dangerouslySetInnerHTML={{ __html: html }} />
         {revealed && (note?.comment.trim() || link) && (
           <div className="extras">
             <div className="extras-toggles">
               {note?.comment.trim() && <button className="comment-toggle" onClick={() => setShowComment((v) => !v)} aria-expanded={showComment}>Comentário</button>}
               {link && <button className="comment-toggle" onClick={() => setShowLink((v) => !v)} aria-expanded={showLink}>Link da questão</button>}
             </div>
-            {showComment && note?.comment.trim() && <div className="comment" dangerouslySetInnerHTML={{ __html: commentHtml }} />}
+            {showComment && note?.comment.trim() && <div className="comment" onClick={openZoom} dangerouslySetInnerHTML={{ __html: commentHtml }} />}
             {showLink && link && (
               <a className="q-link" href={link} target="_blank" rel="noopener noreferrer">
                 Abrir questão <span aria-hidden="true">↗</span><span className="q-host">{linkHost(link)}</span>
@@ -305,6 +311,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
             onBack={() => setSheet(null)} />
         </div>
       )}
+      {zoom && <ZoomViewer html={zoom} onClose={() => setZoom(null)} />}
       {toast && (
         <div className="toast" role="status">
           <span>{toast.text}</span>

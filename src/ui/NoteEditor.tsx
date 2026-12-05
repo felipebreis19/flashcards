@@ -10,6 +10,8 @@ import { loadCollapsed, saveCollapsed } from './browseColumns'
 import { RobotSeal } from './RobotSeal'
 import { OcclusionEditor } from './OcclusionEditor'
 import { linkHost, safeLink } from '../core/link'
+import { ZoomViewer, zoomHtmlFrom } from './ZoomViewer'
+import { useBack } from './back'
 import type { Card, Flag, Note } from '../core/model'
 
 const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
@@ -47,6 +49,8 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
   const nt = col.notetypes.get(note.notetypeId)
   const [showComment, setShowComment] = useState(true)
   const [commentHtml, setCommentHtml] = useState('')
+  const [zoom, setZoom] = useState<string | null>(null)
+  const openZoom = (e: { target: EventTarget | null }) => { const h = zoomHtmlFrom(e.target); if (h) setZoom(h) }
   useEffect(() => { resolveMedia(note.comment).then(setCommentHtml) }, [note.comment])
   useEffect(() => {
     if (nt) resolveMedia(renderCard(note, nt, card.ord, side)).then(setHtml)
@@ -56,12 +60,12 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
       <div className="preview" role="dialog" aria-label="Prévia do cartão" onClick={(e) => e.stopPropagation()}>
         <div className="card">
           <div className="card-meta"><span>{side === 'front' ? 'Frente' : 'Verso'}</span>{note.claudeSeal && <RobotSeal />}</div>
-          <div className="card-body" dangerouslySetInnerHTML={{ __html: html }} />
+          <div className="card-body" onClick={openZoom} dangerouslySetInnerHTML={{ __html: html }} />
           {side === 'back' && note.comment.trim() && (
             <>
               <button className="comment-toggle" onClick={() => setShowComment((v) => !v)} aria-expanded={showComment}>
                 {showComment ? 'Esconder comentário' : 'Mostrar comentário'}</button>
-              {showComment && <div className="comment" dangerouslySetInnerHTML={{ __html: commentHtml }} />}
+              {showComment && <div className="comment" onClick={openZoom} dangerouslySetInnerHTML={{ __html: commentHtml }} />}
             </>
           )}
           {side === 'back' && safeLink(note.link) && (
@@ -75,6 +79,7 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
           <button onClick={onClose}>Fechar</button>
         </div>
       </div>
+      {zoom && <ZoomViewer html={zoom} onClose={() => setZoom(null)} />}
     </div>
   )
 }
@@ -93,6 +98,7 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
   const [target, setTarget] = useState<HTMLDivElement | null>(null)
   const [confirmDel, setConfirmDel] = useState(false)
   const [preview, setPreview] = useState(false)
+  useBack(preview, () => setPreview(false))
   const [collapsed, setCollapsed] = useState<string[]>(loadCollapsed)
   const toggle = (name: string) => {
     const next = collapsed.includes(name) ? collapsed.filter((x) => x !== name) : [...collapsed, name]

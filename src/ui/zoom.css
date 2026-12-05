@@ -1,0 +1,19 @@
+/* imagem ampliada em tela cheia */
+.zv { position: fixed; inset: 0; z-index: 60; background: #14120F; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.zv-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; color: #EDE6D8; flex: none; position: relative; z-index: 1; background: #14120F; }
+.zv-bar button { background: rgb(255 255 255 / 9%); border: 1px solid rgb(255 255 255 / 14%); color: inherit; min-width: 40px; height: 36px;
+  border-radius: var(--r-sm); font-size: 18px; padding: 0 10px; }
+.zv-bar button:disabled { opacity: .35; }
+.zv-bar .zv-pct { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 58px; }
+.zv-hint { font-size: 12px; opacity: .55; margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zv-bar .zv-close { margin-left: auto; font-size: 22px; }
+.zv-stage { flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none;
+  user-select: none; -webkit-user-select: none; cursor: grab; }
+.zv-content { transform-origin: center center; will-change: transform; line-height: 0; max-width: 100%; }
+.zv-content img { display: block; max-width: 100vw; max-height: calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  width: auto; height: auto; pointer-events: none; background: #fff; }
+.zv-content .fc-io { max-width: none; }
+
+/* imagens do card: mostra que dá para ampliar */
+.card-body img, .comment img { cursor: zoom-in; }

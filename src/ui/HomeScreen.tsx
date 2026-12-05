@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useBack } from './back'
 import './home.css'
 import { db } from '../data/db'
 import { buildQueue, type Counts, type Scope } from '../core/queue'
@@ -43,6 +44,7 @@ export function HomeScreen({ onStudy, onSettings, onStats, onBrowse, onAdd, acco
   const [tab, setTab] = useState<'deck' | 'tag'>('deck')
   const [data, setData] = useState<Data | null>(null)
   const [newDeck, setNewDeck] = useState(false)
+  useBack(newDeck, () => setNewDeck(false))
   const [reload, setReload] = useState(0)
 
   useEffect(() => {

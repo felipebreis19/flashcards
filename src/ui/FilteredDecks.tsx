@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useBack } from './back'
 import './browse.css'
 import './add.css'
 import { db } from '../data/db'
@@ -218,6 +219,7 @@ export function FilteredDeckList({ col, version, onStudy }: { col: Collection; v
   const [list, setList] = useState<FilteredDeck[]>([])
   const [reload, setReload] = useState(0)
   const [editing, setEditing] = useState<FilteredDeck | 'new' | null>(null)
+  useBack(editing !== null, () => setEditing(null))
   const [confirmDel, setConfirmDel] = useState<string | null>(null)
   const [menu, setMenu] = useState<string | null>(null)
   useEffect(() => { db.filteredDecks.toArray().then((l) => setList(l.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')))) }, [version, reload])

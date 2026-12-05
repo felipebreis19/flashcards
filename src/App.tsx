@@ -8,6 +8,7 @@ import { AddScreen } from './ui/AddScreen'
 import { SyncBadge } from './ui/SyncBadge'
 import { account, startSync } from './data/sync/service'
 import type { Scope } from './core/queue'
+import { installBack, useBack } from './ui/back'
 
 type Screen = { name: 'home' } | { name: 'study'; scope: Scope } | { name: 'settings' } | { name: 'stats' } | { name: 'browse' } | { name: 'add' }
 
@@ -15,6 +16,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [version, setVersion] = useState(0)
   useEffect(() => startSync(), [])
+  useEffect(() => installBack(), [])
   const seen = useRef(0)
   const [acct, setAcct] = useState(account.status().state)
   useEffect(() => account.subscribe(() => {
@@ -26,6 +28,8 @@ export default function App() {
   }), [])
   const home = () => setScreen({ name: 'home' })
   const settings = () => setScreen({ name: 'settings' })
+  // voltar do celular: volta para a tela anterior em vez de sair do app
+  useBack(screen.name !== 'home', home)
   if (screen.name === 'study') return <StudyScreen scope={screen.scope} onExit={home} />
   if (screen.name === 'settings') return <SettingsScreen onBack={home} account={account} />
   if (screen.name === 'stats') return <StatsScreen onBack={home} />

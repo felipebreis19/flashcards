@@ -12,6 +12,7 @@ import { NoteEditor } from './NoteEditor'
 import { linkHost, safeLink } from '../core/link'
 import { StarMark } from './StarMark'
 import type { Card, Note } from '../core/model'
+import { useBack } from './back'
 
 const STATES: { v: StateFilter; label: string }[] = [
   { v: 'new', label: 'Novo' }, { v: 'learning', label: 'Aprendendo' }, { v: 'review', label: 'Revisão' }, { v: 'suspended', label: 'Suspenso' },
@@ -199,6 +200,8 @@ export function BrowseScreen({ onBack, version = 0 }: { onBack: () => void; vers
   const [pane, setPane] = useState<'list' | 'editor' | 'filters'>('list')
   const [where, setWhereState] = useState<SearchIn>(loadSearchIn)
   const setWhere = (w: SearchIn) => { setWhereState(w); saveSearchIn(w) }
+  // no celular, o voltar sai do editor (ou dos filtros) e volta para a lista
+  useBack(layout === 'narrow' && pane !== 'list', () => setPane('list'))
 
   useEffect(() => { loadCollection().then(setCol) }, [version])
   useEffect(() => { const t = window.setTimeout(() => setQ(query), 150); return () => window.clearTimeout(t) }, [query])
