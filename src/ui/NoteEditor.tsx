@@ -133,6 +133,7 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
     change({ ...latest.current.draft, fields })
   }
   const patchCard = async (p: Parameters<typeof updateCards>[1]) => onCards(await updateCards([card.id], p))
+  const [askSusp, setAskSusp] = useState<boolean | null>(null)
   const siblings = col.cards.filter((c) => c.noteId === card.noteId).length
   const names = nt?.fieldNames ?? note.fields.map((_, i) => `Campo ${i + 1}`)
 
@@ -181,7 +182,15 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
         <TagEditor tags={draft.tags} all={allTags} onChange={(tags) => { change({ ...latest.current.draft, tags }); }} />
       </div>
       <div className="editor-foot">
-        <label className="check"><input type="checkbox" checked={card.suspended} onChange={async (e) => onCards((await setNoteSuspended(card.noteId, e.target.checked)).cards)} /> Suspenso{siblings > 1 ? ` (todos os ${siblings} cards da nota)` : ''}</label>
+        <label className="check"><input type="checkbox" checked={card.suspended} onChange={async (e) => { const v = e.target.checked; if (siblings > 1) setAskSusp(v); else await patchCard({ suspended: v }) }} /> Suspenso</label>
+        {askSusp !== null && (
+          <div className="flag-pop" role="group" aria-label="Suspender">
+            <span className="susp-q">Esta nota tem {siblings} cards (omissões/oclusões).</span>
+            <button className="pill-btn" onClick={async () => { const v = askSusp; setAskSusp(null); await patchCard({ suspended: v }) }}>{askSusp ? 'Suspender' : 'Reativar'} só este</button>
+            <button className="pill-btn" onClick={async () => { const v = askSusp; setAskSusp(null); onCards((await setNoteSuspended(card.noteId, v)).cards) }}>{askSusp ? 'Suspender' : 'Reativar'} todos ({siblings})</button>
+            <button className="pill-btn" onClick={() => setAskSusp(null)}>Cancelar</button>
+          </div>
+        )}
         <label className="check"><input type="checkbox" checked={draft.claudeSeal} onChange={(e) => change({ ...latest.current.draft, claudeSeal: e.target.checked })} /> Selo do Claude</label>
         <span className="save-status" aria-live="polite">{status === 'salvo' ? 'salvo ✓' : status === 'salvando' ? 'salvando…' : 'editando…'}</span>
         {confirmDel

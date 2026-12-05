@@ -151,3 +151,4 @@
 .link-row input:focus { outline: none; border-color: var(--acc); background: var(--card); }
 .link-row .pill-btn { text-decoration: none; white-space: nowrap; }
 .preview .q-link { margin-top: 4px; }
+.susp-q { font-size: 13px; color: var(--mute); flex-basis: 100%; }

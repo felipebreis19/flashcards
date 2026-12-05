@@ -137,6 +137,24 @@ describe('ações rápidas no estudo', () => {
     expect(await screen.findByText(/depressão pós-parto/)).toBeInTheDocument()
   })
 
+  test('nota com vários cards: pergunta se suspende só este ou todos', async () => {
+    await db.cards.put(card('1b', { noteId: 'n-1', ord: 1, newPosition: 9 }))
+    render(<StudyScreen scope={scope} onExit={() => {}} />)
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    expect((await db.cards.get('1'))!.suspended).toBe(false)
+    await userEvent.click(await screen.findByRole('button', { name: 'Suspender só este' }))
+    await waitFor(async () => expect((await db.cards.get('1'))!.suspended).toBe(true))
+    expect((await db.cards.get('1b'))!.suspended).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(async () => expect((await db.cards.get('1'))!.suspended).toBe(false))
+    await screen.findByText(/depressão pós-parto/)
+    await userEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Suspender todos (2)' }))
+    await waitFor(async () => expect((await db.cards.get('1b'))!.suspended).toBe(true))
+    expect((await db.cards.get('1'))!.suspended).toBe(true)
+  })
+
   test('tags rápidas: acrescenta sem sair do card', async () => {
     render(<StudyScreen scope={scope} onExit={() => {}} />)
     await screen.findByText(/depressão pós-parto/)

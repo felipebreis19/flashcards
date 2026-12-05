@@ -43,7 +43,8 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [showLink, setShowLink] = useState(settings.alwaysShowLink)
   const [loading, setLoading] = useState(true)
   const shownAt = useRef(Date.now())
-  const [sheet, setSheet] = useState<null | 'edit' | 'tags' | 'flag'>(null)
+  const [sheet, setSheet] = useState<null | 'edit' | 'tags' | 'flag' | 'suspend'>(null)
+  const [siblingCount, setSiblingCount] = useState(0)
   const [editCol, setEditCol] = useState<Collection | null>(null)
   const [allTags, setAllTags] = useState<string[]>([])
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
@@ -113,12 +114,15 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     setSheet(null)
   }, [changeCard, showToast])
 
-  // suspende a nota inteira: todas as omissões/oclusões do mesmo card saem juntas
-  const suspend = useCallback(async () => {
+  // com várias omissões/oclusões na mesma nota, pergunta: só este ou todos
+  const doSuspend = useCallback(async (all: boolean) => {
     const s = session.current
     const cur = s?.current
+    setSheet(null)
     if (!s || !cur) return
-    const { cards, before } = await setNoteSuspended(cur.noteId, true)
+    const { cards, before } = all
+      ? await setNoteSuspended(cur.noteId, true)
+      : { cards: await updateCards([cur.id], { suspended: true }), before: [{ ...cur }] }
     cards.forEach((c) => s.updateCard(c))
     await afterChange(cur.id)
     showToast(cards.length > 1 ? `${cards.length} cards da nota suspensos` : 'Card suspenso', async () => {
@@ -130,6 +134,13 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       await afterChange(undefined)
     })
   }, [afterChange, showToast])
+
+  const suspend = useCallback(async () => {
+    const cur = session.current?.current
+    if (!cur) return
+    const n = await db.cards.where('noteId').equals(cur.noteId).count()
+    if (n > 1) { setSiblingCount(n); setSheet((v) => (v === 'suspend' ? null : 'suspend')) } else await doSuspend(false)
+  }, [doSuspend])
 
   const openSheet = useCallback(async (kind: 'edit' | 'tags' | 'flag') => {
     const cur = session.current?.current
@@ -257,6 +268,14 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
           <ToolIcon d="M5 21V4M5 4h11l-2 4 2 4H5" color={flag > 1 ? FLAG_COLORS[flag] : undefined} /><span className="lbl">Bandeira</span></button>
         <button onClick={suspend} aria-label="Suspender" title="Suspender (@)"><ToolIcon d="M9 5v14M15 5v14" /><span className="lbl">Suspender</span></button>
       </div>
+      {sheet === 'suspend' && (
+        <div className="flag-pop" role="group" aria-label="Suspender">
+          <span className="susp-q">Esta nota tem {siblingCount} cards (omissões/oclusões).</span>
+          <button className="pill-btn" onClick={() => doSuspend(false)}>Suspender só este</button>
+          <button className="pill-btn" onClick={() => doSuspend(true)}>Suspender todos ({siblingCount})</button>
+          <button className="pill-btn" onClick={() => setSheet(null)}>Cancelar</button>
+        </div>
+      )}
       {sheet === 'flag' && (
         <div className="flag-pop" role="group" aria-label="Escolher bandeira">
           {[1, 2, 3, 4, 5, 6, 7].map((f) => (
