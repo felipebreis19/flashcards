@@ -10,7 +10,7 @@ function run(cards: Card[], notes: Note[], scope: Scope, done = new Map()) {
 }
 const goDeck: Scope = { kind: 'deck', deckName: 'Cards do Sucesso::3 GO' }
 
-test('ordem: learning vencido, depois review, depois novos', () => {
+test('ordem: learning vencido primeiro; com 1 novo e 1 revisão, começa pela revisão', () => {
   const cards = [card('n', { newPosition: 1 }), card('r', { state: 'review', dueDay: today, ivl: 3 }), card('l', { state: 'learning', dueAt: now - 1 })]
   const q = run(cards, cards.map((c) => note(c.noteId)), goDeck)
   expect(q.next?.id).toBe('l')
@@ -62,4 +62,27 @@ test('estudo por tag também respeita o limite total de 20 novos', () => {
     ...Array.from({ length: 15 }, (_, i) => card('c' + i, { deckId: 'cm', newPosition: 100 + i }))]
   const q = run(cards, cards.map((c) => note(c.noteId, ['X'])), { kind: 'tag', tag: 'X' })
   expect(q.counts.new).toBe(20)
+})
+
+test('novos entram espalhados no meio das revisões, não só no fim', () => {
+  let cards: Card[] = [
+    ...Array.from({ length: 20 }, (_, i) => card('r' + i, { state: 'review', dueDay: today, ivl: 3 })),
+    ...Array.from({ length: 5 }, (_, i) => card('n' + i, { newPosition: i })),
+  ]
+  const notes = cards.map((c) => note(c.noteId))
+  const order: string[] = []
+  const done = new Map([['go', { newDone: 0, revDone: 0 }]])
+  for (let i = 0; i < 25; i++) {
+    const q = run(cards, notes, goDeck, done)
+    const c = q.next!
+    order.push(c.state === 'new' ? 'N' : 'R')
+    if (c.state === 'new') done.get('go')!.newDone++
+    else done.get('go')!.revDone++
+    cards = cards.filter((x) => x.id !== c.id)
+  }
+  expect(order[0]).toBe('R')
+  expect(order.slice(0, 10).filter((x) => x === 'N').length).toBeGreaterThanOrEqual(1)
+  expect(order.slice(0, 15).filter((x) => x === 'N').length).toBeGreaterThanOrEqual(2)
+  expect(order.filter((x) => x === 'N')).toHaveLength(5)
+  expect(order.slice(-5).every((x) => x === 'N')).toBe(false)
 })

@@ -60,7 +60,10 @@ export function buildQueue(
   const reviews = limit(reviewByDeck, 'rev').sort((a, b) => (a.dueDay ?? 0) - (b.dueDay ?? 0) || a.id.localeCompare(b.id)).slice(0, capRev)
   const news = limit(newByDeck, 'new').sort(byNewPos).slice(0, capNew)
   learning.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
-  const next = learning.find((c) => (c.dueAt ?? 0) <= now) ?? reviews[0] ?? news[0] ?? learning[0] ?? null
+  // novos misturados às revisões (como o Anki): a fração de novos feitos acompanha a de revisões feitas
+  const nd = doneIn('newDone'), rd = doneIn('revDone')
+  const newTurn = news.length > 0 && (reviews.length === 0 || (nd + 1) / (nd + news.length) < (rd + 1) / (rd + reviews.length))
+  const next = learning.find((c) => (c.dueAt ?? 0) <= now) ?? (newTurn ? news[0] : reviews[0]) ?? news[0] ?? learning[0] ?? null
   return { next, counts: { new: news.length, learning: learning.length, review: reviews.length } }
 }
 
