@@ -1,5 +1,5 @@
 import type { Card, Deck, Note, Notetype } from './model'
-import { clozeOrds } from './render/cloze'
+import { clozeAnswers, clozeOrds, clozeStrip } from './render/cloze'
 import { studyDay } from './days'
 
 /** minúsculas, sem acento: "Hártmann" → "hartmann" */
@@ -32,9 +32,8 @@ export function noteSearchText(note: Note, nt?: Notetype, where: SearchIn = SEAR
   const parts: string[] = []
   note.fields.forEach((f, i) => { if (i === frontIdx ? where.front : where.back) parts.push(f) })
   if (where.comment) parts.push(note.comment)
-  const raw = parts.join(' ')
-    .replace(/\{\{c\d+::image-occlusion:[^}]*\}\}/g, ' ')
-    .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1')
+  const raw = clozeStrip(parts.join(' ')
+    .replace(/\{\{c\d+::image-occlusion:[^}]*\}\}/g, ' '))
     .replace(/\{\{s::([\s\S]*?)\}\}/g, (_a, b: string) => b.replace(/(^|\/)\*/g, '$1').replace(/\//g, ' / '))
   return fold(plainText(raw))
 }
@@ -199,7 +198,7 @@ export function dueKey(c: Card): number {
 /** Campo de ordenação: primeiro campo (ou cabeçalho, na oclusão) em texto puro. */
 export function sortField(n: Note, nt: Notetype | undefined): string {
   const i = nt?.kind === 'image-occlusion' ? 2 : 0
-  const raw = (n.fields[i] ?? '').replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1').replace(/\{\{s::([\s\S]*?)\}\}/g, '($1)').replace(/\(\*/g, '(').replace(/\/\*/g, '/')
+  const raw = clozeStrip(n.fields[i] ?? '').replace(/\{\{s::([\s\S]*?)\}\}/g, '($1)').replace(/\(\*/g, '(').replace(/\/\*/g, '/')
   return plainText(raw) || (nt?.kind === 'image-occlusion' ? '[imagem]' : '')
 }
 
@@ -214,9 +213,7 @@ export function answerText(c: Card, n: Note, nt: Notetype | undefined): string {
   const f = n.fields
   switch (nt?.kind) {
     case 'cloze': {
-      const bodies = [...(f[0] ?? '').matchAll(/\{\{c(\d+)::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g)]
-        .filter((m) => Number(m[1]) - 1 === c.ord).map((m) => plainText(m[2]))
-      return bodies.join(' · ')
+      return clozeAnswers(f[0] ?? '', c.ord).map(plainText).join(' · ')
     }
     case 'substitution':
       return [...(f[0] ?? '').matchAll(/\{\{s::([\s\S]*?)\}\}/g)]

@@ -7,12 +7,13 @@ import { studyDay } from '../core/days'
 import { AREAS, areaOf, byArea, categorize, forecast, hardest, lastEaseByCard, minutesOn, reviewsPerDay, streak, trueRetention, type CardCategory } from '../core/stats'
 import { Bars, Heatmap, RetentionRing } from './charts'
 import type { Card, DeckConfig, Note, RevlogEntry } from '../core/model'
+import { clozeStrip } from '../core/render/cloze'
 
 const LABEL: Record<CardCategory, string> = { new: 'Novos', learning: 'Aprendendo', mature: 'Dominados', forgotten: 'Esquecidos' }
 const ORDER: CardCategory[] = ['mature', 'learning', 'forgotten', 'new']
 const num = (n: number) => n.toLocaleString('pt-BR')
 const fmtDay = (day: number) => new Date(day * 86_400_000 + 12 * 3_600_000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
-const plain = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, '$1').replace(/\{\{s::\*?([^/}]*)[^}]*\}\}/g, '$1').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+const plain = (html: string) => clozeStrip(html.replace(/<[^>]*>/g, ' ')).replace(/\{\{s::\*?([^/}]*)[^}]*\}\}/g, '$1').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 
 interface Data { cards: Card[]; notes: Map<string, Note>; revlog: RevlogEntry[]; cfg?: DeckConfig }
 
