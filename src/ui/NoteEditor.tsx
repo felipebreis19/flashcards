@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FlagMark } from './FlagMark'
 import './browse.css'
 import './study.css'
 import { deleteNote, saveNote, setNoteSuspended, updateCards } from '../data/browse'
@@ -148,7 +149,8 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
           {[1, 2, 3, 4, 5, 6, 7].map((f) => (
             <button key={f} className={'flag-btn' + (card.flag === f ? ' on' : '')} style={{ ['--c' as string]: FLAG_COLORS[f] }}
               aria-label={`Bandeira ${FLAG_NAMES[f]}`} aria-pressed={card.flag === f}
-              onClick={() => patchCard({ flag: (card.flag === f ? 0 : f) as Flag })} />
+              onClick={() => patchCard({ flag: (card.flag === f ? 0 : f) as Flag })}>
+              <FlagMark color={FLAG_COLORS[f]} size={14} filled={card.flag === f} /></button>
           ))}
         </span>
         <button className="pill-btn" onClick={async () => { await flush(); setPreview(true) }}>Prévia</button>

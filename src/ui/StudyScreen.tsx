@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FlagMark } from './FlagMark'
 import './study.css'
 import { db } from '../data/db'
 import { startSession, type Session } from '../data/study'
@@ -305,7 +306,8 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
         <div className="flag-pop" role="group" aria-label="Escolher bandeira">
           {[1, 2, 3, 4, 5, 6, 7].map((f) => (
             <button key={f} className={'flag-btn big' + (flag === f ? ' on' : '')} style={{ ['--c' as string]: FLAG_COLORS[f] }}
-              aria-label={`Bandeira ${FLAG_NAMES[f]}`} aria-pressed={flag === f} title={FLAG_NAMES[f]} onClick={() => setFlag(f as Flag)} />
+              aria-label={`Bandeira ${FLAG_NAMES[f]}`} aria-pressed={flag === f} title={FLAG_NAMES[f]} onClick={() => setFlag(f as Flag)}>
+              <FlagMark color={FLAG_COLORS[f]} size={18} filled={flag === f} /></button>
           ))}
           {flag ? <button className="pill-btn" onClick={() => setFlag(flag as Flag)}>Tirar</button> : null}
         </div>
@@ -319,7 +321,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       <div className={'card' + (moreBelow ? ' more-below' : '')} ref={cardRef} onScroll={checkMore}>
         <div className="card-meta">
           <span className="meta-left">
-            {flag > 1 && <span className="flag-dot" style={{ background: FLAG_COLORS[flag] }} title={`Bandeira ${FLAG_NAMES[flag]}`} />}
+            {flag > 1 && <FlagMark color={FLAG_COLORS[flag]} title={`Bandeira ${FLAG_NAMES[flag]}`} />}
             <span className="hot">{hot ? 'cai no IAMSPE' : ''}</span>
           </span>
           <span className="meta-right">

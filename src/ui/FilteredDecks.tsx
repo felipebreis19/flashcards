@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FlagMark } from './FlagMark'
 import { useBack } from './back'
 import './browse.css'
 import './add.css'
@@ -181,7 +182,7 @@ export function FilteredDeckForm({ col, initial, onSaved, onCancel }: {
         <span className="field-label">Bandeiras</span>
         <div className="search-in">
           {[1, 2, 3, 4, 5, 6, 7].map((f) => seg(picks.flags.includes(f),
-            f === 1 ? '★ Importantes' : <><span className="flag-dot" style={{ background: FLAG_COLORS[f] }} />{FLAG_NAMES[f]}</>, () => toggleIn('flags', f), 'f' + f))}
+            f === 1 ? '★ Importantes' : <><FlagMark color={FLAG_COLORS[f]} />{FLAG_NAMES[f]}</>, () => toggleIn('flags', f), 'f' + f))}
         </div>
       </div>
       <div className="opt-group" role="group" aria-label="Outros">

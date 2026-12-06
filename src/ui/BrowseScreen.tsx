@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { FlagMark } from './FlagMark'
 import './browse.css'
 import './study.css'
 import { loadCollection } from '../data/browse'
@@ -65,7 +66,7 @@ function Sidebar({ col, filters, set }: { col: Collection; filters: Filters; set
       {item(filters.flag === 1, <><StarMark decorative />Importantes</>, () => toggle('flag', 1), 'importantes')}
       <Section title="Bandeiras">
         {[1, 2, 3, 4, 5, 6, 7].map((f) => item(filters.flag === f,
-          <><span className="flag-dot" style={{ background: FLAG_COLORS[f] }} />{FLAG_NAMES[f]}</>, () => toggle('flag', f), 'f' + f))}
+          <><FlagMark color={FLAG_COLORS[f]} />{FLAG_NAMES[f]}</>, () => toggle('flag', f), 'f' + f))}
       </Section>
       <Section title="Estado do cartão">
         {STATES.map((s) => item(filters.state === s.v, s.label, () => toggle('state', s.v), s.v))}

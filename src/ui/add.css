@@ -37,5 +37,5 @@
 .picker-list .check { gap: 9px; }
 .picker-list input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--acc); }
 .link-btn { background: none; border: none; color: var(--acc); font-size: 14px; padding: 0; align-self: flex-start; }
-.seg-btn .flag-dot { display: inline-block; margin-right: 5px; vertical-align: 0; }
+.seg-btn .flag-mark { margin-right: 5px; }
 .new-deck .picker-list label.check { flex-direction: row; align-items: center; gap: 9px; font-size: 15px; color: var(--ink); }
