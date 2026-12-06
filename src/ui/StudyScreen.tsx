@@ -268,6 +268,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const kindNow = st === 'new' ? 'n' : st === 'review' ? 'r' : st ? 'l' : null
   const pct = Math.round((s.doneInSession / Math.max(1, s.doneInSession + remaining)) * 100)
   const hot = note?.tags.some((t) => t.toLowerCase() === 'iamspe::alta')
+  const provas = provaLabels(note?.tags ?? [])
   const flag = s.current.flag
   const link = safeLink(note?.link)
 
@@ -322,7 +323,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
         <div className="card-meta">
           <span className="meta-left">
             {flag > 1 && <FlagMark color={FLAG_COLORS[flag]} title={`Bandeira ${FLAG_NAMES[flag]}`} />}
-            <span className="hot">{hot ? 'cai no IAMSPE' : ''}</span>
+            <span className="hot">{provas.length ? provas.join(' · ') : hot ? 'cai no IAMSPE' : ''}</span>
           </span>
           <span className="meta-right">
             {note?.claudeSeal && <RobotSeal />}
@@ -383,6 +384,18 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       )}
     </div>
   )
+}
+
+/** Tags `Prova::NOME::ANO` viram "NOME ANO" (ex.: Prova::FAMEMA-SP::2026 → "FAMEMA-SP 2026"). */
+export function provaLabels(tags: string[]): string[] {
+  const out: string[] = []
+  for (const t of tags) {
+    const parts = t.split('::')
+    if (parts[0].toLowerCase() !== 'prova' || !parts[1]) continue
+    const label = parts.slice(1).join(' ').replace(/_/g, ' ')
+    if (!out.includes(label)) out.push(label)
+  }
+  return out
 }
 
 function ToolIcon({ d, color }: { d: string; color?: string }) {
