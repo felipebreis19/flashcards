@@ -17,6 +17,7 @@ import { linkHost, safeLink } from '../core/link'
 import './browse.css'
 import { ZoomViewer, zoomHtmlFrom } from './ZoomViewer'
 import { useBack } from './back'
+import { addPeekButtons, PEEK_CLASS } from './peek'
 
 const AREAS = ['GO', 'CIR', 'CM', 'PED', 'PREV']
 
@@ -49,8 +50,13 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   const [allTags, setAllTags] = useState<string[]>([])
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   const [zoom, setZoom] = useState<string | null>(null)
+  // verso da oclusão: ver a imagem sem as ocultações (volta a esconder no próximo card)
+  const [peek, setPeek] = useState(false)
   useBack(sheet !== null, () => setSheet(null))
-  const openZoom = (e: { target: EventTarget | null }) => { const h = zoomHtmlFrom(e.target); if (h) setZoom(h) }
+  const openZoom = (e: { target: EventTarget | null }) => {
+    if (e.target instanceof Element && e.target.closest('.fc-io-peek')) { setPeek((v) => !v); return }
+    const h = zoomHtmlFrom(e.target, peek); if (h) setZoom(h)
+  }
   const toastTimer = useRef<number | undefined>(undefined)
   const showToast = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(toastTimer.current)
@@ -72,7 +78,9 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
     const n = await db.notes.get(cur.noteId)
     const nt = n ? await db.notetypes.get(n.notetypeId) : undefined
     setNote(n)
-    setHtml(n && nt ? softWrap(await resolveMedia(renderCard(n, nt, cur.ord, side))) : '')
+    const body = n && nt ? softWrap(await resolveMedia(renderCard(n, nt, cur.ord, side))) : ''
+    setHtml(side === 'back' ? addPeekButtons(body) : body)
+    setPeek(false)
     setCommentHtml(n?.comment.trim() ? softWrap(await resolveMedia(n.comment)) : '')
     if (side === 'front') shownAt.current = Date.now()
   }, [])
@@ -322,7 +330,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
             </button>
           </span>
         </div>
-        <div className="card-body" onClick={openZoom} dangerouslySetInnerHTML={{ __html: html }} />
+        <div className={'card-body' + (peek ? ' ' + PEEK_CLASS : '')} onClick={openZoom} dangerouslySetInnerHTML={{ __html: html }} />
         {revealed && (note?.comment.trim() || link) && (
           <div className="extras">
             <div className="extras-toggles">

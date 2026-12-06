@@ -64,3 +64,11 @@
 /* um pouco de ar entre os itens das listas */
 .card-body li + li, .comment li + li { margin-top: .35em; }
 .card-body li > ul, .card-body li > ol, .comment li > ul, .comment li > ol, .card-body ul > ul, .comment ul > ul { margin-top: .35em; }
+/* verso da oclusão: botão para ver a imagem sem as ocultações */
+.fc-io-peek { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 8px 0 0 auto; background: none; border: 1px solid var(--line);
+  color: var(--mute); border-radius: 99px; padding: 5px 12px; font-size: 13px; font-family: inherit; cursor: pointer; }
+.fc-io-peek .peek-hide { display: none; }
+.card-body.peek .fc-io-peek { color: var(--acc); border-color: var(--acc); }
+.card-body.peek .fc-io-peek .peek-show { display: none; }
+.card-body.peek .fc-io-peek .peek-hide { display: inline; }
+.card-body.peek .fc-io-mask { display: none; }

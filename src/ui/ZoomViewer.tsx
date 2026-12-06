@@ -116,13 +116,18 @@ export function ZoomViewer({ html, onClose }: { html: string; onClose: () => voi
 
 /**
  * Se o toque foi numa imagem, devolve o HTML do que ampliar: a figura da oclusão inteira
- * (com os retângulos) ou só a imagem.
+ * (com os retângulos, ou sem eles se noMasks) ou só a imagem.
  */
-export function zoomHtmlFrom(target: EventTarget | null): string | null {
+export function zoomHtmlFrom(target: EventTarget | null, noMasks = false): string | null {
   const el = target instanceof Element ? target : null
   if (!el) return null
   const fig = el.closest('.fc-io')
-  if (fig) return fig.outerHTML
+  if (fig) {
+    if (!noMasks) return fig.outerHTML
+    const copy = fig.cloneNode(true) as Element
+    copy.querySelectorAll('.fc-io-mask').forEach((m) => m.remove())
+    return copy.outerHTML
+  }
   if (el instanceof HTMLImageElement) return el.outerHTML
   return null
 }
