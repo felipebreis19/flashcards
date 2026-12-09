@@ -178,3 +178,17 @@ test('link da questão: colar no editor grava e vira coluna', async () => {
   await waitFor(async () => expect((await db.notes.get('n-b'))!.link).toBe('https://app.medway.com.br/exam/5985844/questions?question=345492'))
   expect(screen.getByRole('link', { name: 'Abrir ↗' })).toBeInTheDocument()
 })
+
+test('campo Prova grava a tag e a prévia mostra a prova no topo', async () => {
+  render(<BrowseScreen onBack={() => {}} />)
+  await userEvent.click(await screen.findByText('Baby blues'))
+  await userEvent.type(screen.getByRole('combobox', { name: 'Nome da prova' }), 'SUS - SP')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Ano da prova' }), '2025{Enter}')
+  await waitFor(async () => expect((await db.notes.get('n-b'))!.tags).toEqual(['GO::Obstetrícia', 'Prova::SUS-SP::2025']), { timeout: 3000 })
+  // a prova fica no campo próprio, não no meio das outras tags
+  expect(screen.queryByRole('button', { name: 'Tirar a tag Prova::SUS-SP::2025' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Tirar a prova SUS-SP 2025' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Prévia' }))
+  const dlg = await screen.findByRole('dialog', { name: 'Prévia do cartão' })
+  expect(dlg.querySelector('.card-meta .hot')).toHaveTextContent('SUS-SP 2025')
+})

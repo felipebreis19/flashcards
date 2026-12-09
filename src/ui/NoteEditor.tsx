@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { FlagMark } from './FlagMark'
 import './browse.css'
 import './study.css'
@@ -14,6 +14,7 @@ import { OcclusionEditor } from './OcclusionEditor'
 import { linkHost, safeLink } from '../core/link'
 import { ZoomViewer, zoomHtmlFrom } from './ZoomViewer'
 import { useBack } from './back'
+import { isProvaTag, makeProvaTag, provaLabels, provaNames } from '../core/prova'
 import type { Card, Flag, Note } from '../core/model'
 
 const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
@@ -45,6 +46,65 @@ export function TagEditor({ tags, all, onChange }: { tags: string[]; all: string
   )
 }
 
+/** Campo próprio para a prova de origem: vira a tag Prova::NOME::ANO e aparece no topo do card. */
+export function ProvaEditor({ tags, all, onChange }: { tags: string[]; all: string[]; onChange: (t: string[]) => void }) {
+  const [nome, setNome] = useState('')
+  const [ano, setAno] = useState('')
+  const [err, setErr] = useState('')
+  const provas = tags.filter(isProvaTag)
+  const add = () => {
+    if (!nome.trim() && !ano.trim()) return
+    const tag = makeProvaTag(nome, ano, [...all, ...tags])
+    if (!tag) { setErr('Preencha o nome da prova e o ano (ex.: SUS-SP e 2025).'); return }
+    setErr(''); setNome(''); setAno('')
+    if (!tags.some((t) => t.toLowerCase() === tag.toLowerCase())) onChange([...tags, tag])
+  }
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); add() } }
+  return (
+    <div className="prova-editor">
+      <div className="field-label">Prova de origem <span className="muted">· aparece no canto superior esquerdo do card</span></div>
+      {provas.length > 0 && (
+        <div className="tags">
+          {provas.map((t) => (
+            <span key={t} className="tag-chip prova-chip">{provaLabels([t])[0]}
+              <button aria-label={`Tirar a prova ${provaLabels([t])[0]}`} onClick={() => onChange(tags.filter((x) => x !== t))}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="prova-row">
+        <input list="prova-nomes" value={nome} placeholder="Prova (ex.: SUS-SP)" aria-label="Nome da prova"
+          onChange={(e) => { setNome(e.target.value); setErr('') }} onKeyDown={onKey} />
+        <datalist id="prova-nomes">{provaNames(all).map((n) => <option key={n} value={n.replace(/_/g, ' ')} />)}</datalist>
+        <input className="prova-ano" value={ano} placeholder="Ano" aria-label="Ano da prova" inputMode="numeric" maxLength={4}
+          onChange={(e) => { setAno(e.target.value.replace(/\D/g, '')); setErr('') }} onKeyDown={onKey} />
+        <button className="pill-btn" onClick={add}>{provas.length ? '+ Outra prova' : '+ Prova'}</button>
+      </div>
+      {err && <p className="form-err" role="alert">{err}</p>}
+    </div>
+  )
+}
+
+/** Tags + prova: a prova fica no campo próprio e as demais tags no campo Tags. */
+export function TagsAndProva({ tags, all, onChange }: { tags: string[]; all: string[]; onChange: (t: string[]) => void }) {
+  const provas = tags.filter(isProvaTag)
+  const others = tags.filter((t) => !isProvaTag(t))
+  return (
+    <>
+      <ProvaEditor tags={tags} all={all} onChange={onChange} />
+      <TagEditor tags={others} all={all.filter((t) => !isProvaTag(t))}
+        onChange={(next) => onChange([...next.filter((t) => !isProvaTag(t)), ...provas, ...next.filter(isProvaTag).filter((t) => !provas.includes(t))])} />
+    </>
+  )
+}
+
+/** O que vai no canto superior esquerdo: a prova e o ano, ou "cai no IAMSPE" (igual ao estudo). */
+function metaLabel(tags: string[]) {
+  const provas = provaLabels(tags)
+  if (provas.length) return provas.join(' · ')
+  return tags.some((t) => t.toLowerCase() === 'iamspe::alta') ? 'cai no IAMSPE' : ''
+}
+
 export function Preview({ card, note, col, onClose }: { card: Card; note: Note; col: Collection; onClose: () => void }) {
   const [side, setSide] = useState<'front' | 'back'>('front')
   const [html, setHtml] = useState('')
@@ -61,7 +121,13 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
     <div className="preview-back" onClick={onClose}>
       <div className="preview" role="dialog" aria-label="Prévia do cartão" onClick={(e) => e.stopPropagation()}>
         <div className="card">
-          <div className="card-meta"><span>{side === 'front' ? 'Frente' : 'Verso'}</span>{note.claudeSeal && <RobotSeal />}</div>
+          <div className="card-meta">
+            <span className="meta-left">
+              <span className="hot">{metaLabel(note.tags)}</span>
+              <span className="side-label">{side === 'front' ? 'Frente' : 'Verso'}</span>
+            </span>
+            {note.claudeSeal && <RobotSeal />}
+          </div>
           <div className="card-body" onClick={openZoom} dangerouslySetInnerHTML={{ __html: html }} />
           {side === 'back' && note.comment.trim() && (
             <>
@@ -181,7 +247,7 @@ export function NoteEditor({ card, col, allTags, onNote, onCards, onDeleted, onB
             {safeLink(draft.link) && <a className="pill-btn" href={safeLink(draft.link)} target="_blank" rel="noopener noreferrer">Abrir ↗</a>}
           </div>
         </div>
-        <TagEditor tags={draft.tags} all={allTags} onChange={(tags) => { change({ ...latest.current.draft, tags }); }} />
+        <TagsAndProva tags={draft.tags} all={allTags} onChange={(tags) => { change({ ...latest.current.draft, tags }); }} />
       </div>
       <div className="editor-foot">
         <label className="check"><input type="checkbox" checked={card.suspended} onChange={async (e) => { const v = e.target.checked; if (siblings > 1) setAskSusp(v); else await patchCard({ suspended: v }) }} /> Suspenso</label>

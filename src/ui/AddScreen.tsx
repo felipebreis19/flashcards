@@ -4,7 +4,7 @@ import './add.css'
 import { db } from '../data/db'
 import { createDeck, createNote, ensureSubstitutionNotetype, findDuplicate } from '../data/create'
 import { FieldEditor, FormatBar } from './FieldEditor'
-import { TagEditor } from './NoteEditor'
+import { TagsAndProva } from './NoteEditor'
 import { OcclusionEditor } from './OcclusionEditor'
 import type { Deck, Notetype } from '../core/model'
 
@@ -158,7 +158,7 @@ export function AddScreen({ onBack }: { onBack: () => void }) {
               <input id="add-link" type="url" inputMode="url" placeholder="https://app.medway.com.br/…" value={link} onChange={(e) => setLink(e.target.value)} />
             </div>
           </div>
-          <TagEditor tags={tags} all={allTags} onChange={setTags} />
+          <TagsAndProva tags={tags} all={allTags} onChange={setTags} />
         </div>
         <div className="editor-foot">
           <span className={'save-status' + (msg?.err ? ' err' : '')} role="status" aria-live="polite">{msg?.text ?? ''}</span>

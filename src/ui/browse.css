@@ -153,3 +153,14 @@
 .preview .q-link { margin-top: 4px; }
 .susp-q { font-size: 13px; color: var(--mute); flex-basis: 100%; }
 .study-tools button:disabled { opacity: .35; cursor: default; }
+
+/* prova de origem (tag Prova::NOME::ANO) */
+.prova-editor { display: flex; flex-direction: column; gap: 6px; }
+.prova-editor .field-label .muted { color: var(--mute); opacity: .8; }
+.prova-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.prova-row input { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 5px 10px; background: var(--bg); color: var(--ink); min-width: 0; flex: 1 1 160px; }
+.prova-row input.prova-ano { flex: 0 0 72px; }
+.prova-row input:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
+.prova-chip { color: var(--acc); font-weight: 600; }
+.card-meta .side-label { color: var(--mute); }
+.card-meta .side-label:not(:first-child) { opacity: .7; }

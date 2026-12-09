@@ -1,3 +1,4 @@
+import { provaLabels } from '../core/prova'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlagMark } from './FlagMark'
 import './study.css'
@@ -12,7 +13,7 @@ import type { Scope } from '../core/queue'
 import type { Card, Ease, Flag, Note } from '../core/model'
 import { saveNote, setNoteSuspended, updateCards } from '../data/browse'
 import { FLAG_COLORS, FLAG_NAMES, type Collection } from '../core/search'
-import { NoteEditor, TagEditor } from './NoteEditor'
+import { NoteEditor, TagsAndProva } from './NoteEditor'
 import { StarMark } from './StarMark'
 import { linkHost, safeLink } from '../core/link'
 import './browse.css'
@@ -315,7 +316,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
       )}
       {sheet === 'tags' && note && (
         <div className="tags-pop">
-          <TagEditor tags={note.tags} all={allTags} onChange={changeTags} />
+          <TagsAndProva tags={note.tags} all={allTags} onChange={changeTags} />
           <button className="pill-btn" onClick={() => setSheet(null)}>Pronto</button>
         </div>
       )}
@@ -386,17 +387,7 @@ export function StudyScreen({ scope, onExit }: { scope: Scope; onExit: () => voi
   )
 }
 
-/** Tags `Prova::NOME::ANO` viram "NOME ANO" (ex.: Prova::FAMEMA-SP::2026 → "FAMEMA-SP 2026"). */
-export function provaLabels(tags: string[]): string[] {
-  const out: string[] = []
-  for (const t of tags) {
-    const parts = t.split('::')
-    if (parts[0].toLowerCase() !== 'prova' || !parts[1]) continue
-    const label = parts.slice(1).join(' ').replace(/_/g, ' ')
-    if (!out.includes(label)) out.push(label)
-  }
-  return out
-}
+export { provaLabels } from '../core/prova'
 
 function ToolIcon({ d, color }: { d: string; color?: string }) {
   return (
