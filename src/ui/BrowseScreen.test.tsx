@@ -192,3 +192,17 @@ test('campo Prova grava a tag e a prévia mostra a prova no topo', async () => {
   const dlg = await screen.findByRole('dialog', { name: 'Prévia do cartão' })
   expect(dlg.querySelector('.card-meta .hot')).toHaveTextContent('SUS-SP 2025')
 })
+
+test('segunda prova entra como "também cai" e a primeira continua de origem', async () => {
+  await db.notes.update('n-b', { tags: ['GO::Obstetrícia', 'Prova::SUS-SP::2025'] })
+  render(<BrowseScreen onBack={() => {}} />)
+  await userEvent.click(await screen.findByText('Baby blues'))
+  await userEvent.type(screen.getByRole('combobox', { name: 'Nome da prova' }), 'FAMEMA-SP')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Ano da prova' }), '2026{Enter}')
+  await waitFor(async () => expect((await db.notes.get('n-b'))!.tags).toEqual(['GO::Obstetrícia', 'Prova::SUS-SP::2025', 'Prova::FAMEMA-SP::2026']), { timeout: 3000 })
+  expect(screen.getByTitle('Prova de origem')).toHaveTextContent('SUS-SP 2025')
+  await userEvent.click(screen.getByRole('button', { name: 'Prévia' }))
+  const dlg = await screen.findByRole('dialog', { name: 'Prévia do cartão' })
+  expect(dlg.querySelector('.prova-origem')).toHaveTextContent('SUS-SP 2025')
+  expect(dlg.querySelector('.prova-outras')).toHaveTextContent('também FAMEMA-SP 2026')
+})

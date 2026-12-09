@@ -164,3 +164,8 @@
 .prova-chip { color: var(--acc); font-weight: 600; }
 .card-meta .side-label { color: var(--mute); }
 .card-meta .side-label:not(:first-child) { opacity: .7; }
+.prova-chip.outra { color: var(--mute); font-weight: 400; background: transparent; border: 1px solid var(--line); }
+.prova-chip .prova-tipo { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; opacity: .75; margin-right: 6px; font-weight: 500; }
+.prova-meta { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.prova-origem { font-weight: 600; }
+.prova-outras { color: var(--mute); font-size: 11px; opacity: .8; }

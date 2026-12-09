@@ -14,6 +14,7 @@ import { OcclusionEditor } from './OcclusionEditor'
 import { linkHost, safeLink } from '../core/link'
 import { ZoomViewer, zoomHtmlFrom } from './ZoomViewer'
 import { useBack } from './back'
+import { ProvaMeta } from './ProvaMeta'
 import { isProvaTag, makeProvaTag, provaLabels, provaNames } from '../core/prova'
 import type { Card, Flag, Note } from '../core/model'
 
@@ -62,18 +63,19 @@ export function ProvaEditor({ tags, all, onChange }: { tags: string[]; all: stri
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); add() } }
   return (
     <div className="prova-editor">
-      <div className="field-label">Prova de origem <span className="muted">· aparece no canto superior esquerdo do card</span></div>
+      <div className="field-label">Provas <span className="muted">· a primeira é a de origem; as outras são provas em que o conceito também cai</span></div>
       {provas.length > 0 && (
         <div className="tags">
-          {provas.map((t) => (
-            <span key={t} className="tag-chip prova-chip">{provaLabels([t])[0]}
+          {provas.map((t, i) => (
+            <span key={t} className={'tag-chip prova-chip' + (i === 0 ? ' origem' : ' outra')} title={i === 0 ? 'Prova de origem' : 'Também cai nesta prova'}>
+              {i === 0 && <span className="prova-tipo">origem</span>}{provaLabels([t])[0]}
               <button aria-label={`Tirar a prova ${provaLabels([t])[0]}`} onClick={() => onChange(tags.filter((x) => x !== t))}>×</button>
             </span>
           ))}
         </div>
       )}
       <div className="prova-row">
-        <input list="prova-nomes" value={nome} placeholder="Prova (ex.: SUS-SP)" aria-label="Nome da prova"
+        <input list="prova-nomes" value={nome} placeholder={provas.length ? "Outra prova em que também cai" : "Prova de origem (ex.: SUS-SP)"} aria-label="Nome da prova"
           onChange={(e) => { setNome(e.target.value); setErr('') }} onKeyDown={onKey} />
         <datalist id="prova-nomes">{provaNames(all).map((n) => <option key={n} value={n.replace(/_/g, ' ')} />)}</datalist>
         <input className="prova-ano" value={ano} placeholder="Ano" aria-label="Ano da prova" inputMode="numeric" maxLength={4}
@@ -98,13 +100,6 @@ export function TagsAndProva({ tags, all, onChange }: { tags: string[]; all: str
   )
 }
 
-/** O que vai no canto superior esquerdo: a prova e o ano, ou "cai no IAMSPE" (igual ao estudo). */
-function metaLabel(tags: string[]) {
-  const provas = provaLabels(tags)
-  if (provas.length) return provas.join(' · ')
-  return tags.some((t) => t.toLowerCase() === 'iamspe::alta') ? 'cai no IAMSPE' : ''
-}
-
 export function Preview({ card, note, col, onClose }: { card: Card; note: Note; col: Collection; onClose: () => void }) {
   const [side, setSide] = useState<'front' | 'back'>('front')
   const [html, setHtml] = useState('')
@@ -123,7 +118,7 @@ export function Preview({ card, note, col, onClose }: { card: Card; note: Note; 
         <div className="card">
           <div className="card-meta">
             <span className="meta-left">
-              <span className="hot">{metaLabel(note.tags)}</span>
+              <ProvaMeta tags={note.tags} />
               <span className="side-label">{side === 'front' ? 'Frente' : 'Verso'}</span>
             </span>
             {note.claudeSeal && <RobotSeal />}
